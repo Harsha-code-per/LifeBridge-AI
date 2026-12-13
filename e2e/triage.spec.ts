@@ -26,7 +26,14 @@ test.describe('LIFEBridge AI E2E & Accessibility', () => {
 
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByRole('button', { name: /Lock Signal/i })).toBeVisible();
+    const lockButton = page.getByRole('button', { name: /Lock Signal/i });
+    await expect(lockButton).toBeVisible();
+    const viewport = page.viewportSize();
+    if (viewport && viewport.width >= 1200) {
+      const box = await lockButton.boundingBox();
+      expect(box).not.toBeNull();
+      expect((box?.y ?? 9999) + (box?.height ?? 0)).toBeLessThanOrEqual(viewport.height);
+    }
 
     const overflowInitial = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,

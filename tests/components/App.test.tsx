@@ -101,7 +101,7 @@ describe('App full user triage flow', () => {
     );
 
     render(<App />);
-    await user.click(screen.getByRole('radio', { name: 'Community Volunteer' }));
+    await user.click(screen.getByRole('radio', { name: 'Volunteer' }));
     await user.click(screen.getByRole('button', { name: 'Increase people affected' }));
     await user.click(screen.getByRole('button', { name: /Lock Signal/i }));
 
@@ -140,8 +140,8 @@ describe('App full user triage flow', () => {
     await user.click(screen.getByRole('button', { name: /Print Card/i }));
     expect(printSpy).toHaveBeenCalledTimes(1);
 
-    await user.click(screen.getByRole('button', { name: /\+ Add Fragment/i }));
-    await user.click(screen.getByRole('radio', { name: 'Photograph' }));
+    await user.click(screen.getByRole('button', { name: /Add Signal/i }));
+    await user.click(screen.getByRole('radio', { name: 'Photo' }));
     await user.selectOptions(screen.getByLabelText('Situation / Mobility'), 'trapped');
     await user.type(screen.getByLabelText('Location / Landmark Hint'), 'Gate 3');
     await user.click(screen.getByRole('button', { name: /Child \/ Elder \/ Injured present/i }));

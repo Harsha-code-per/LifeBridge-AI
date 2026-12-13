@@ -43,7 +43,7 @@ function FragmentTextarea({
       <textarea
         id={textId}
         className="textarea-input"
-        rows={3}
+        rows={2}
         value={fragment.text ?? ''}
         placeholder={placeholder}
         aria-invalid={hasInvalidText}

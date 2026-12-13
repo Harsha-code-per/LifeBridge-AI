@@ -63,7 +63,7 @@ describe('GeminiFusionProvider', () => {
     const seenParams: GeminiGenerateParams[] = [];
 
     const provider = new GeminiFusionProvider({
-      models: ['gemini-2.5-flash-lite', 'gemini-2.0-flash'],
+      models: ['gemini-3.5-flash-lite', 'gemini-3.8-flash'],
       timeoutMs: 2_000,
       runModel: (params) => {
         seenParams.push(params);
@@ -72,7 +72,7 @@ describe('GeminiFusionProvider', () => {
     });
 
     const result = await provider.analyze(SAMPLE_REQUEST, baseline);
-    expect(result.modelUsed).toBe('gemini-2.5-flash-lite');
+    expect(result.modelUsed).toBe('gemini-3.5-flash-lite');
     expect(result.insight?.detectedCategory).toBe('flood');
     expect(seenParams[0]?.timeoutMs).toBeGreaterThanOrEqual(MIN_GEMINI_TIMEOUT_MS);
 
@@ -130,7 +130,7 @@ describe('CachedFusionProvider & RulesFallbackProvider', () => {
       .mockResolvedValueOnce({ insight: null, modelUsed: null, cached: false })
       .mockResolvedValueOnce({
         insight: JSON.parse(VALID_AI_JSON) as GeminiInsight,
-        modelUsed: 'gemini-2.5-flash-lite',
+        modelUsed: 'gemini-3.5-flash-lite',
         cached: false,
       });
 

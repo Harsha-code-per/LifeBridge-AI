@@ -57,7 +57,7 @@ function scoreStrategy(strategy: CrisisStrategy, normalizedText: string): Strate
   const matches = strategy.keywords.filter((kw) => normalizedText.includes(kw));
   const escalationHits = strategy.escalationKeywords.filter((kw) => normalizedText.includes(kw));
   const score = matches.length * 10 + escalationHits.length * 12;
-  return { strategy, score, matches: [...matches, ...escalationHits] };
+  return { strategy, score, matches: [...new Set([...matches, ...escalationHits])] };
 }
 
 function selectBestStrategy(normalizedText: string): StrategyScore {
