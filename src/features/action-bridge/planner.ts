@@ -113,7 +113,7 @@ function buildSituationBrief(
 ): ActionBridgeResult['situationBrief'] {
   if (!insight) {
     return {
-      headline: clampText(baseline.summary, 140),
+      headline: clampText(baseline.headline, 140),
       who: clampText(baseline.extractedWho, 140),
       where: clampText(baseline.extractedWhere, 160),
       when: clampText(baseline.extractedWhen, 100),

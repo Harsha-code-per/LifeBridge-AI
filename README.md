@@ -2,7 +2,7 @@
 
 [![CI](https://img.shields.io/badge/CI-Vitest_%2B_Playwright_%2B_ESLint-0b5d56)](.github/workflows/ci.yml)
 [![CodeQL](https://img.shields.io/badge/CodeQL-Enabled-111315)](.github/workflows/codeql.yml)
-[![Coverage](https://img.shields.io/badge/Coverage-97.06%25_lines-0b5d56)](TESTING.md)
+[![Coverage](https://img.shields.io/badge/Coverage-96.96%25_lines-0b5d56)](TESTING.md)
 [![Accessibility](https://img.shields.io/badge/WCAG_2.2_AA-axe_0_violations-0b5d56)](ACCESSIBILITY.md)
 
 **Fuse scattered crisis voice messages, photographs, text messages, and unstructured reports into one verified, context-aware Action Bridge.**
@@ -133,7 +133,7 @@ npm run dev            # Web on http://localhost:5173, API on http://localhost:3
 | Lint                       | `npm run lint`          | 0 warnings, 0 errors                                                |
 | Dead code                  | `npm run deadcode`      | 0 unused files or exports                                           |
 | Prod vulnerabilities       | `npm run audit:prod`    | 0 vulnerabilities                                                   |
-| Unit & UI tests + coverage | `npm run test:coverage` | 8 files (25 declarations / 30 executed cases), 97.06% line coverage |
+| Unit & UI tests + coverage | `npm run test:coverage` | 8 files (25 declarations / 30 executed cases), 96.96% line coverage |
 | E2E + axe WCAG 2.2 AA      | `npm run test:e2e`      | 4/4 passed (Desktop 1440px + Pixel 7)                               |
 
 ---

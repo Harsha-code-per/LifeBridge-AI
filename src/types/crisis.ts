@@ -69,6 +69,7 @@ export interface DeterministicAssessment {
   extractedWho: string;
   extractedWhere: string;
   extractedWhen: string;
+  headline: string;
   summary: string;
   missingFacts: readonly MissingFact[];
   contradictions: readonly string[];

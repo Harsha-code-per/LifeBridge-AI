@@ -3,7 +3,7 @@
  * Displays verbatim source citations, cross-fragment contradictions, and missing critical fact prompts.
  */
 
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { UI_COPY } from '../config/labels.js';
 import type { ActionBridgeResult, SupportedLanguage } from '../types/crisis.js';
 
@@ -14,6 +14,21 @@ interface FindingsSectionProps {
 
 export function FindingsSection({ result, language }: FindingsSectionProps) {
   const copy = UI_COPY[language];
+  const hasAnyFinding =
+    result.situationBrief.verbatimQuotes.length > 0 ||
+    result.contradictions.length > 0 ||
+    result.missingFacts.length > 0;
+
+  if (!hasAnyFinding) {
+    return (
+      <div className="section-block">
+        <div className="gap-card verified-card">
+          <CheckCircle2 size={18} aria-hidden="true" />
+          <span>{copy.noGapsMessage}</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>

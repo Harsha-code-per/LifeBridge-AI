@@ -25,7 +25,12 @@ import type {
   TriageRequest,
   UserContext,
 } from '../../types/crisis.js';
-import { LOCATION_PATTERNS, detectContradictions, detectMissingFacts } from './detectors.js';
+import {
+  LOCATION_PATTERNS,
+  detectContradictions,
+  detectMissingFacts,
+  formatAffectedWho,
+} from './detectors.js';
 import { getCrisisStrategy, listCrisisStrategies } from './strategies/registry.js';
 import type { CrisisStrategy } from './strategies/types.js';
 
@@ -141,21 +146,6 @@ function extractTime(fragments: readonly CrisisFragment[], combinedText: string)
   return timestamped?.capturedAt ?? 'Ongoing / just reported';
 }
 
-function extractWho(context: UserContext): string {
-  const n = String(context.peopleAffected);
-  if (context.language === 'hi') {
-    const vuln = context.vulnerablePresent ? ' (संवेदनशील व्यक्ति शामिल)' : '';
-    return `${n} व्यक्ति प्रभावित · भूमिका: ${context.role}${vuln}`;
-  }
-  if (context.language === 'kn') {
-    const vuln = context.vulnerablePresent ? ' (ಮಕ್ಕಳು/ವೃದ್ಧರು ಇದ್ದಾರೆ)' : '';
-    return `${n} ಜನರು ಪ್ರಭಾವಿತರು · ಪಾತ್ರ: ${context.role}${vuln}`;
-  }
-  const countLabel = `${n} ${context.peopleAffected === 1 ? 'person' : 'people'}`;
-  const vulnSuffix = context.vulnerablePresent ? ' (vulnerable dependents present)' : '';
-  return `${countLabel} affected · reported by ${context.role}${vulnSuffix}`;
-}
-
 function buildBaseSteps(strategy: CrisisStrategy, language: SupportedLanguage): ActionStep[] {
   return strategy.steps.map((step) => ({
     id: step.id,
@@ -165,6 +155,29 @@ function buildBaseSteps(strategy: CrisisStrategy, language: SupportedLanguage): 
     reason: step.reason[language],
     sourceTag: 'rules',
   }));
+}
+
+function buildDistinctSummary(options: {
+  fragmentCount: number;
+  matches: readonly string[];
+  language: SupportedLanguage;
+  headline: string;
+}): string {
+  const count = String(options.fragmentCount);
+  const topSignals = options.matches.slice(0, 4).join(', ');
+  if (options.language === 'hi') {
+    return topSignals
+      ? `${count} संकट अंशों से संकलित · पहचाने गए संकेत: ${topSignals}।`
+      : `${count} संकट अंशों से सुरक्षा नियमों द्वारा संकलित।`;
+  }
+  if (options.language === 'kn') {
+    return topSignals
+      ? `${count} ತುರ್ತು ತುಣುಕುಗಳಿಂದ ಸಂಗ್ರಹಿಸಲಾಗಿದೆ · ಪತ್ತೆಯಾದ ಅಂಶಗಳು: ${topSignals}.`
+      : `${count} ತುರ್ತು ತುಣುಕುಗಳಿಂದ ಸುರಕ್ಷತಾ ನಿಯಮಗಳ ಆಧಾರದ ಮೇಲೆ ಸಿದ್ಧಪಡಿಸಲಾಗಿದೆ.`;
+  }
+  return topSignals
+    ? `Fused ${count} scattered signal(s) · detected keywords: ${topSignals}.`
+    : options.headline;
 }
 
 /** Runs pure deterministic crisis classification, severity scoring, and gap detection. */
@@ -183,10 +196,16 @@ export function assessCrisisDeterministically(request: TriageRequest): Determini
     baseSeverityScore,
     priority,
     urgencyWindowMinutes: priorityToUrgencyMinutes(priority),
-    extractedWho: extractWho(request.context),
+    extractedWho: formatAffectedWho(request.context),
     extractedWhere: extractLocation(combinedText, request.context.locationHint, language),
     extractedWhen: extractTime(request.fragments, combinedText),
-    summary: strategy.defaultHeadline[language],
+    headline: strategy.defaultHeadline[language],
+    summary: buildDistinctSummary({
+      fragmentCount: request.fragments.length,
+      matches,
+      language,
+      headline: strategy.defaultHeadline[language],
+    }),
     missingFacts: detectMissingFacts({
       strategy,
       combinedText,

@@ -1,8 +1,9 @@
 /**
  * @module components/ContextFieldset
- * Accessible responder context controls that adapt resource matching and action ordering.
+ * Compact interactive responder context strip with 1-tap role pills, people stepper, and vulnerable toggle.
  */
 
+import { MapPin, Minus, Plus, ShieldCheck } from 'lucide-react';
 import { MOBILITY_LABELS, ROLE_LABELS, UI_COPY } from '../config/labels.js';
 import type { MobilityMode, UserContext, UserRole } from '../types/crisis.js';
 
@@ -20,30 +21,88 @@ const MOBILITIES: readonly MobilityMode[] = [
   'low_bandwidth',
 ];
 
-function RoleAndMobilityInputs({ context, onUpdateContext }: ContextFieldsetProps) {
+function RolePillBar({ context, onUpdateContext }: ContextFieldsetProps) {
   const copy = UI_COPY[context.language];
   return (
-    <>
-      <div>
-        <label htmlFor="ctx-role" className="field-label">
-          {copy.roleLabel}
-        </label>
-        <select
-          id="ctx-role"
-          className="select-input"
-          value={context.role}
-          onChange={(event) => {
-            const role = event.target.value as UserRole;
-            onUpdateContext((prev) => ({ ...prev, role }));
+    <div className="context-row-block">
+      <span id="role-group-label" className="field-label">
+        {copy.roleLabel}
+      </span>
+      <div className="pill-group" role="radiogroup" aria-labelledby="role-group-label">
+        {ROLES.map((role) => (
+          <button
+            key={role}
+            type="button"
+            role="radio"
+            aria-checked={context.role === role}
+            className="pill-radio"
+            onClick={() => {
+              onUpdateContext((prev) => ({ ...prev, role }));
+            }}
+          >
+            {ROLE_LABELS[context.language][role]}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PeopleStepper({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  onChange: (next: number) => void;
+}) {
+  return (
+    <div>
+      <label htmlFor="ctx-people" className="field-label">
+        {label}
+      </label>
+      <div className="stepper-control">
+        <button
+          type="button"
+          className="stepper-btn"
+          aria-label="Decrease people affected"
+          onClick={() => {
+            onChange(Math.max(1, Math.min(500, value - 1)));
           }}
         >
-          {ROLES.map((role) => (
-            <option key={role} value={role}>
-              {ROLE_LABELS[context.language][role]}
-            </option>
-          ))}
-        </select>
+          <Minus size={16} aria-hidden="true" />
+        </button>
+        <input
+          id="ctx-people"
+          type="number"
+          min={1}
+          max={500}
+          className="stepper-input"
+          value={value}
+          onChange={(event) => {
+            onChange(Math.max(1, Math.min(500, Number(event.target.value) || 1)));
+          }}
+        />
+        <button
+          type="button"
+          className="stepper-btn"
+          aria-label="Increase people affected"
+          onClick={() => {
+            onChange(Math.max(1, Math.min(500, value + 1)));
+          }}
+        >
+          <Plus size={16} aria-hidden="true" />
+        </button>
       </div>
+    </div>
+  );
+}
+
+function MobilityAndPeopleRow({ context, onUpdateContext }: ContextFieldsetProps) {
+  const copy = UI_COPY[context.language];
+  return (
+    <div className="context-grid">
       <div>
         <label htmlFor="ctx-mobility" className="field-label">
           {copy.mobilityLabel}
@@ -64,47 +123,14 @@ function RoleAndMobilityInputs({ context, onUpdateContext }: ContextFieldsetProp
           ))}
         </select>
       </div>
-    </>
-  );
-}
-
-function PeopleAndLocationInputs({ context, onUpdateContext }: ContextFieldsetProps) {
-  const copy = UI_COPY[context.language];
-  return (
-    <>
-      <div>
-        <label htmlFor="ctx-people" className="field-label">
-          {copy.peopleLabel}
-        </label>
-        <input
-          id="ctx-people"
-          type="number"
-          min={1}
-          max={500}
-          className="text-input"
-          value={context.peopleAffected}
-          onChange={(event) => {
-            const count = Math.max(1, Math.min(500, Number(event.target.value) || 1));
-            onUpdateContext((prev) => ({ ...prev, peopleAffected: count }));
-          }}
-        />
-      </div>
-      <div>
-        <label htmlFor="ctx-location" className="field-label">
-          {copy.locationLabel}
-        </label>
-        <input
-          id="ctx-location"
-          type="text"
-          className="text-input"
-          value={context.locationHint}
-          placeholder={copy.locationPlaceholder}
-          onChange={(event) => {
-            onUpdateContext((prev) => ({ ...prev, locationHint: event.target.value }));
-          }}
-        />
-      </div>
-    </>
+      <PeopleStepper
+        label={copy.peopleLabel}
+        value={context.peopleAffected}
+        onChange={(peopleAffected) => {
+          onUpdateContext((prev) => ({ ...prev, peopleAffected }));
+        }}
+      />
+    </div>
   );
 }
 
@@ -112,23 +138,41 @@ export function ContextFieldset({ context, onUpdateContext }: ContextFieldsetPro
   const copy = UI_COPY[context.language];
 
   return (
-    <fieldset className="fieldset-box">
+    <fieldset className="fieldset-box compact-fieldset">
       <legend className="fieldset-legend">{copy.contextLegend}</legend>
-      <div className="context-grid">
-        <RoleAndMobilityInputs context={context} onUpdateContext={onUpdateContext} />
-        <PeopleAndLocationInputs context={context} onUpdateContext={onUpdateContext} />
-      </div>
-      <label className="checkbox-row">
-        <input
-          type="checkbox"
-          checked={context.vulnerablePresent}
-          onChange={(event) => {
-            const checked = event.target.checked;
-            onUpdateContext((prev) => ({ ...prev, vulnerablePresent: checked }));
+      <RolePillBar context={context} onUpdateContext={onUpdateContext} />
+      <MobilityAndPeopleRow context={context} onUpdateContext={onUpdateContext} />
+
+      <div className="context-location-row">
+        <div className="location-input-wrap">
+          <label htmlFor="ctx-location" className="sr-only">
+            {copy.locationLabel}
+          </label>
+          <MapPin size={16} className="input-icon" aria-hidden="true" />
+          <input
+            id="ctx-location"
+            type="text"
+            className="text-input has-icon"
+            value={context.locationHint}
+            placeholder={copy.locationPlaceholder}
+            onChange={(event) => {
+              onUpdateContext((prev) => ({ ...prev, locationHint: event.target.value }));
+            }}
+          />
+        </div>
+
+        <button
+          type="button"
+          className="toggle-pill"
+          aria-pressed={context.vulnerablePresent}
+          onClick={() => {
+            onUpdateContext((prev) => ({ ...prev, vulnerablePresent: !prev.vulnerablePresent }));
           }}
-        />
-        <span>{copy.vulnerableLabel}</span>
-      </label>
+        >
+          <ShieldCheck size={16} aria-hidden="true" />
+          <span>{copy.vulnerableShort}</span>
+        </button>
+      </div>
     </fieldset>
   );
 }

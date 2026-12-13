@@ -11,6 +11,6 @@
    - [src/lib/image-resize.ts](src/lib/image-resize.ts) scales attached photos to `<= 960 px` JPEG (`0.78` quality) on-device before transmission, cutting payload size and multimodal token cost.
 4. **Zero Heavy UI / Chart / Animation Libraries:**
    - All motion is CSS transitions and `@keyframes` ([src/styles/global.css](src/styles/global.css)); severity visualization uses native HTML `<meter>`; icons tree-shake via `lucide-react`.
-   - Production gzipped CSS is `8.02 kB` and main app JS is `124.27 kB`.
+   - Production gzipped CSS is `8.53 kB` and main app JS is `127.24 kB`.
 5. **Immutable Asset Caching & Compression:**
    - Hono enables response compression (`hono/compress`) in [src/app.ts](src/app.ts); `/assets/*` receives `Cache-Control: public, max-age=31536000, immutable` in [vercel.json](vercel.json) and [src/server.ts](src/server.ts).

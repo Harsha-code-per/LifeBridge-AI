@@ -24,5 +24,5 @@ npm run test:e2e        # Playwright + @axe-core/playwright against production s
 ## Coverage Summary
 
 - **Unit & UI Suites:** 8 test files (25 test declarations, 30 executed cases) — **100% passing**
-- **V8 Coverage (`vitest.config.ts`):** **97.06%** lines, **94.07%** functions, **89.56%** branches
+- **V8 Coverage (`vitest.config.ts`):** **96.96%** lines, **90.9%** functions, **88.13%** branches
 - **E2E (`playwright.config.ts`):** 1 spec file (2 declarations, 4 browser runs across Desktop + Pixel 7) — **100% passing**

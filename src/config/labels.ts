@@ -61,6 +61,11 @@ interface UiCopy {
   provenanceAi: string;
   provenanceRules: string;
   cachedTag: string;
+  tabActions: string;
+  tabGaps: string;
+  tabHandoff: string;
+  vulnerableShort: string;
+  noGapsMessage: string;
 }
 
 export const UI_COPY: Record<SupportedLanguage, UiCopy> = {
@@ -129,6 +134,11 @@ export const UI_COPY: Record<SupportedLanguage, UiCopy> = {
     provenanceAi: 'Gemini AI + Safety Rules',
     provenanceRules: 'Deterministic Safety Rules Fallback',
     cachedTag: 'Cached',
+    tabActions: 'Actions & Helplines',
+    tabGaps: 'Gaps & Citations',
+    tabHandoff: 'Share Handoff',
+    vulnerableShort: 'Child / Elder / Injured present',
+    noGapsMessage: 'All critical triage fields are present across the fused signals.',
   },
   hi: {
     skipLink: 'ट्राइएज कार्यक्षेत्र पर जाएं',
@@ -195,6 +205,11 @@ export const UI_COPY: Record<SupportedLanguage, UiCopy> = {
     provenanceAi: 'जेमिनी AI + सुरक्षा नियम',
     provenanceRules: 'ऑफलाइन सुरक्षा नियम (फॉलबैक)',
     cachedTag: 'कैश्ड',
+    tabActions: 'कार्रवाई व हेल्पलाइन',
+    tabGaps: 'कमियां व प्रमाण',
+    tabHandoff: 'साझा कार्ड',
+    vulnerableShort: 'बच्चे / बुजुर्ग / गंभीर घायल शामिल',
+    noGapsMessage: 'सभी मुख्य आपातकालीन तथ्य इन संकेतों में मौजूद हैं।',
   },
   kn: {
     skipLink: 'ತುರ್ತು ಕಾರ್ಯಕ್ಷೇತ್ರಕ್ಕೆ ತೆರಳಿ',
@@ -261,6 +276,11 @@ export const UI_COPY: Record<SupportedLanguage, UiCopy> = {
     provenanceAi: 'ಜೆಮಿನಿ AI + ಸುರಕ್ಷತಾ ನಿಯಮಗಳು',
     provenanceRules: 'ಸುರಕ್ಷತಾ ನಿಯಮಗಳ ಫಾಲ್‌ಬ್ಯಾಕ್',
     cachedTag: 'ಕ್ಯಾಶ್',
+    tabActions: 'ಕ್ರಮಗಳು & ಸಹಾಯವಾಣಿ',
+    tabGaps: 'ಕೊರತೆ & ಉಲ್ಲೇಖ',
+    tabHandoff: 'ಹಂಚಿಕೆ ಕಾರ್ಡ್',
+    vulnerableShort: 'ಮಕ್ಕಳು / ವೃದ್ಧರು / ಗಾಯಾಳುಗಳಿದ್ದಾರೆ',
+    noGapsMessage: 'ಎಲ್ಲಾ ಪ್ರಮುಖ ತುರ್ತು ವಿವರಗಳು ಈ ಸಂಕೇತಗಳಲ್ಲಿವೆ.',
   },
 };
 

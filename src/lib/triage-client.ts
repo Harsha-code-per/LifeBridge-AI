@@ -24,6 +24,16 @@ export interface ValidationIssue {
   message: string;
 }
 
+interface SubmitTriageOptions {
+  fragments: readonly ClientFragment[];
+  context: UserContext;
+  isStale?: () => boolean;
+  setErrors: (issues: ValidationIssue[]) => void;
+  setServerError: (msg: string | null) => void;
+  setStatus: (s: 'idle' | 'locking' | 'locked') => void;
+  setResult: (res: ActionBridgeResult) => void;
+}
+
 /** Strips client-only image preview URLs before sending fragments to the server schema. */
 export function stripClientPreviews(fragments: readonly ClientFragment[]): CrisisFragment[] {
   return fragments.map(({ previewUrl: _p, ...rest }) => rest);
@@ -55,15 +65,22 @@ async function fetchTriageResult(payload: TriageRequest): Promise<ActionBridgeRe
   return (await response.json()) as ActionBridgeResult;
 }
 
+function applySubmitFailure(
+  error: unknown,
+  payload: TriageRequest,
+  options: SubmitTriageOptions,
+): void {
+  if (options.isStale?.()) {
+    return;
+  }
+  options.setResult(runLocalTriageFallback(payload));
+  options.setServerError(
+    error instanceof Error ? `${error.message} (Offline safety rules applied)` : null,
+  );
+}
+
 /** Validates input fragments/context and posts to /api/triage with transparent offline fallback. */
-export async function executeTriageSubmit(options: {
-  fragments: readonly ClientFragment[];
-  context: UserContext;
-  setErrors: (issues: ValidationIssue[]) => void;
-  setServerError: (msg: string | null) => void;
-  setStatus: (s: 'idle' | 'locking' | 'locked') => void;
-  setResult: (res: ActionBridgeResult) => void;
-}): Promise<boolean> {
+export async function executeTriageSubmit(options: SubmitTriageOptions): Promise<boolean> {
   const parsed = triageRequestSchema.safeParse({
     fragments: stripClientPreviews(options.fragments),
     context: options.context,
@@ -75,18 +92,17 @@ export async function executeTriageSubmit(options: {
     );
     return false;
   }
+  const staleCheck = options.isStale ?? (() => false);
   options.setErrors([]);
   options.setServerError(null);
   options.setStatus('locking');
   try {
-    options.setResult(await fetchTriageResult(parsed.data));
+    const live = await fetchTriageResult(parsed.data);
+    if (!staleCheck()) options.setResult(live);
   } catch (error) {
     logger.warn('Falling back to deterministic triage after API error', { error: String(error) });
-    options.setResult(runLocalTriageFallback(parsed.data));
-    options.setServerError(
-      error instanceof Error ? `${error.message} (Offline safety rules applied)` : null,
-    );
+    applySubmitFailure(error, parsed.data, options);
   }
-  options.setStatus('locked');
+  if (!staleCheck()) options.setStatus('locked');
   return true;
 }

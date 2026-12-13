@@ -2,11 +2,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 test.describe('LIFEBridge AI E2E & Accessibility', () => {
-  test('renders clean first screen, switches languages, submits via keyboard, and passes axe + CSP + overflow', async ({
+  test('renders compact first screen, supports Signal Dock + Bridge tabs + keyboard, and passes axe + CSP + overflow', async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
-    const cspViolations: string[] = [];
 
     page.on('console', (msg) => {
       if (msg.type() === 'error') {
@@ -27,6 +26,7 @@ test.describe('LIFEBridge AI E2E & Accessibility', () => {
 
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Lock Signal/i })).toBeVisible();
 
     const overflowInitial = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
@@ -42,10 +42,18 @@ test.describe('LIFEBridge AI E2E & Accessibility', () => {
     await page.getByRole('button', { name: /Lock Signal/i }).click();
     await expect(page.getByRole('heading', { name: /Flood entrapment/i })).toBeVisible();
 
-    const axeAfterSubmit = await new AxeBuilder({ page })
+    const gapsTab = page.getByRole('tab', { name: /Gaps & Citations/i });
+    await gapsTab.click();
+    await expect(gapsTab).toHaveAttribute('aria-selected', 'true');
+
+    await gapsTab.press('ArrowRight');
+    const handoffTab = page.getByRole('tab', { name: /Share Handoff/i });
+    await expect(handoffTab).toHaveAttribute('aria-selected', 'true');
+
+    const axeAfterTabs = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag22aa'])
       .analyze();
-    expect(axeAfterSubmit.violations).toEqual([]);
+    expect(axeAfterTabs.violations).toEqual([]);
 
     await page.getByRole('button', { name: 'हिन्दी' }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'hi');
@@ -58,7 +66,7 @@ test.describe('LIFEBridge AI E2E & Accessibility', () => {
     const recordedCsp = await page.evaluate(
       () => (window as unknown as { __csp?: string[] }).__csp ?? [],
     );
-    expect([...cspViolations, ...recordedCsp]).toEqual([]);
+    expect(recordedCsp).toEqual([]);
     expect(consoleErrors).toEqual([]);
   });
 

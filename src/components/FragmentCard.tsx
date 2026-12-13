@@ -1,6 +1,6 @@
 /**
  * @module components/FragmentCard
- * Individual scattered crisis fragment editor composing FragmentToolbar and FragmentMediaControls.
+ * Active scattered crisis fragment editor rendered inside a Signal Dock tabpanel.
  */
 
 import { UI_COPY } from '../config/labels.js';
@@ -43,6 +43,7 @@ function FragmentTextarea({
       <textarea
         id={textId}
         className="textarea-input"
+        rows={3}
         value={fragment.text ?? ''}
         placeholder={placeholder}
         aria-invalid={hasInvalidText}
@@ -60,48 +61,49 @@ function FragmentTextarea({
   );
 }
 
-export function FragmentCard({
-  fragment,
-  language,
-  canRemove,
-  hasInvalidText,
-  errorMessage,
-  voice,
-  onRemove,
-  onUpdate,
-}: FragmentCardProps) {
+function mergeVoiceText(existing: string | undefined, spoken: string): string {
+  const trimmed = existing?.trim() ?? '';
+  return trimmed ? `${trimmed} ${spoken}` : spoken;
+}
+
+export function FragmentCard(props: FragmentCardProps) {
+  const { fragment, language, voice } = props;
   const copy = UI_COPY[language];
   const handleToggleVoice = () => {
     voice.toggleRecording(fragment.id, language, (spoken) => {
-      const existing = fragment.text?.trim() ?? '';
-      onUpdate(fragment.id, {
+      props.onUpdate(fragment.id, {
         kind: 'voice_transcript',
-        text: existing ? `${existing} ${spoken}` : spoken,
+        text: mergeVoiceText(fragment.text, spoken),
       });
     });
   };
 
   return (
-    <div className="fragment-card">
+    <div
+      id={`signal-panel-${fragment.id}`}
+      role="tabpanel"
+      aria-labelledby={`signal-tab-${fragment.id}`}
+      className="fragment-card"
+    >
       <FragmentToolbar
         fragmentId={fragment.id}
         kind={fragment.kind}
         language={language}
-        canRemove={canRemove}
+        canRemove={props.canRemove}
         onChangeKind={(kind) => {
-          onUpdate(fragment.id, { kind });
+          props.onUpdate(fragment.id, { kind });
         }}
         onRemove={() => {
-          onRemove(fragment.id);
+          props.onRemove(fragment.id);
         }}
       />
       <FragmentTextarea
         fragment={fragment}
         placeholder={copy.fragmentPlaceholder}
-        hasInvalidText={hasInvalidText}
-        errorMessage={errorMessage}
+        hasInvalidText={props.hasInvalidText}
+        errorMessage={props.errorMessage}
         onChange={(text) => {
-          onUpdate(fragment.id, { text });
+          props.onUpdate(fragment.id, { text });
         }}
       />
       <FragmentMediaControls
@@ -112,7 +114,7 @@ export function FragmentCard({
         previewUrl={fragment.previewUrl}
         onToggleVoice={handleToggleVoice}
         onAttachPhoto={(payload) => {
-          onUpdate(fragment.id, { kind: 'photo', ...payload });
+          props.onUpdate(fragment.id, { kind: 'photo', ...payload });
         }}
       />
     </div>

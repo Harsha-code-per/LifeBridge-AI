@@ -37,7 +37,7 @@ export function App() {
 
       <main id="main-workbench" tabIndex={-1}>
         <section className="hero-strip">
-          <div className="container">
+          <div className="container hero-flex">
             <h1 className="hero-title">{copy.heroTitle}</h1>
             <p className="hero-lead">{copy.heroLead}</p>
           </div>
@@ -46,10 +46,12 @@ export function App() {
         <div className="container workbench-grid">
           <FragmentInputPanel
             fragments={triage.fragments}
+            activeFragmentId={triage.activeFragmentId}
             context={triage.context}
             activePreset={triage.activePreset}
             status={triage.status}
             errors={triage.errors}
+            onSelectFragment={triage.setActiveFragmentId}
             onApplyPreset={triage.applyPreset}
             onAddFragment={triage.addFragment}
             onRemoveFragment={triage.removeFragment}

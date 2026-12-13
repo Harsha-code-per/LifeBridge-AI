@@ -1,9 +1,9 @@
 /**
  * @module components/FragmentToolbar
- * Header toolbar inside each FragmentCard for fragment ID badge, kind selector, and removal.
+ * Compact signal-type segmented pill selector and fragment removal button.
  */
 
-import { Trash2 } from 'lucide-react';
+import { Camera, FileText, MessageSquare, Mic, Trash2 } from 'lucide-react';
 import { FRAGMENT_KIND_LABELS, UI_COPY } from '../config/labels.js';
 import type { FragmentKind, SupportedLanguage } from '../types/crisis.js';
 
@@ -16,11 +16,11 @@ interface FragmentToolbarProps {
   onRemove: () => void;
 }
 
-const FRAGMENT_KINDS: readonly FragmentKind[] = [
-  'text_message',
-  'voice_transcript',
-  'photo',
-  'unstructured_report',
+const FRAGMENT_OPTIONS: readonly { kind: FragmentKind; icon: typeof MessageSquare }[] = [
+  { kind: 'text_message', icon: MessageSquare },
+  { kind: 'voice_transcript', icon: Mic },
+  { kind: 'photo', icon: Camera },
+  { kind: 'unstructured_report', icon: FileText },
 ];
 
 export function FragmentToolbar({
@@ -32,37 +32,40 @@ export function FragmentToolbar({
   onRemove,
 }: FragmentToolbarProps) {
   const copy = UI_COPY[language];
-  const kindId = `fragment-kind-${fragmentId}`;
 
   return (
     <div className="fragment-toolbar">
-      <span className="fragment-badge">{fragmentId}</span>
-      <label htmlFor={kindId} className="sr-only">
-        Fragment type
-      </label>
-      <select
-        id={kindId}
-        className="select-input compact-select"
-        value={kind}
-        onChange={(event) => {
-          onChangeKind(event.target.value as FragmentKind);
-        }}
-      >
-        {FRAGMENT_KINDS.map((option) => (
-          <option key={option} value={option}>
-            {FRAGMENT_KIND_LABELS[language][option]}
-          </option>
-        ))}
-      </select>
+      <div className="pill-group" role="radiogroup" aria-label={`${fragmentId} signal type`}>
+        {FRAGMENT_OPTIONS.map((opt) => {
+          const Icon = opt.icon;
+          const selected = kind === opt.kind;
+          return (
+            <button
+              key={opt.kind}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              className="pill-radio"
+              onClick={() => {
+                onChangeKind(opt.kind);
+              }}
+            >
+              <Icon size={14} aria-hidden="true" />
+              <span>{FRAGMENT_KIND_LABELS[language][opt.kind]}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {canRemove && (
         <button
           type="button"
-          className="btn-secondary"
+          className="btn-ghost-danger"
           aria-label={`${copy.removeFragment} ${fragmentId}`}
           onClick={onRemove}
         >
-          <Trash2 size={16} aria-hidden="true" />
-          {copy.removeFragment}
+          <Trash2 size={15} aria-hidden="true" />
+          <span>{copy.removeFragment}</span>
         </button>
       )}
     </div>

@@ -1,12 +1,11 @@
 /**
  * @module components/BriefSummarySection
- * Displays the verdict banner, severity meter, situation brief, and FindingsSection.
+ * Displays the priority stamp, human impact metric, severity meter, headline, distinct summary, and Who/Where/When ledger.
  */
 
 import type { RefObject } from 'react';
 import { CATEGORY_LABELS, UI_COPY } from '../config/labels.js';
 import type { ActionBridgeResult, SupportedLanguage } from '../types/crisis.js';
-import { FindingsSection } from './FindingsSection.js';
 
 interface BriefSummarySectionProps {
   result: ActionBridgeResult;
@@ -48,7 +47,9 @@ export function BriefSummarySection({ result, language, headingRef }: BriefSumma
       <h3 ref={headingRef} tabIndex={-1} className="brief-heading">
         {result.situationBrief.headline}
       </h3>
-      <p>{result.situationBrief.summary}</p>
+      {result.situationBrief.summary !== result.situationBrief.headline && (
+        <p className="brief-summary-text">{result.situationBrief.summary}</p>
+      )}
 
       <dl className="meta-ledger">
         <div className="meta-cell">
@@ -64,8 +65,6 @@ export function BriefSummarySection({ result, language, headingRef }: BriefSumma
           <dd>{result.situationBrief.when}</dd>
         </div>
       </dl>
-
-      <FindingsSection result={result} language={language} />
     </>
   );
 }
