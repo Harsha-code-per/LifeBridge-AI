@@ -60,7 +60,7 @@ export function createGoogleGenAIRunner(apiKey: string): GeminiModelRunner {
         systemInstruction: params.systemInstruction,
         temperature: GEMINI_TEMPERATURE,
         maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         responseMimeType: 'application/json',
         responseJsonSchema: params.responseJsonSchema,
         httpOptions: { timeout: safeTimeout },
