@@ -48,6 +48,13 @@ const SYSTEM_INSTRUCTION = [
   'Do not invent helpline numbers; stick to verified rescue actions and immediate life-safety stabilization.',
 ].join(' ');
 
+function sanitizeJsonSchema(rawSchema: Record<string, unknown>): Record<string, unknown> {
+  const cleaned = JSON.stringify(rawSchema, (key, value: unknown) =>
+    key === '$schema' || key === 'additionalProperties' ? undefined : value,
+  );
+  return JSON.parse(cleaned) as Record<string, unknown>;
+}
+
 /** Builds the default SDK runner backed by GoogleGenAI with explicit timeout enforcement. */
 export function createGoogleGenAIRunner(apiKey: string): GeminiModelRunner {
   const ai = new GoogleGenAI({ apiKey });
@@ -63,7 +70,7 @@ export function createGoogleGenAIRunner(apiKey: string): GeminiModelRunner {
         thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
         responseMimeType: 'application/json',
         responseJsonSchema: params.responseJsonSchema,
-        httpOptions: { timeout: safeTimeout },
+        httpOptions: { timeout: safeTimeout, retryOptions: { attempts: 1 } },
         abortSignal: AbortSignal.timeout(safeTimeout),
       },
     });
@@ -133,7 +140,7 @@ export class GeminiFusionProvider implements AiFusionProvider {
     this.models = options.models;
     this.timeoutMs = Math.max(MIN_GEMINI_TIMEOUT_MS, options.timeoutMs);
     this.runModel = options.runModel;
-    this.responseSchema = z.toJSONSchema(geminiInsightSchema);
+    this.responseSchema = sanitizeJsonSchema(z.toJSONSchema(geminiInsightSchema));
   }
 
   /** Tries each configured Gemini model in order and returns the first schema-valid insight. */
