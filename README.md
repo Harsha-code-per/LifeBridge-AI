@@ -7,6 +7,7 @@
 
 **Fuse scattered crisis voice messages, photographs, text messages, and unstructured reports into one verified, context-aware Action Bridge.**
 
+- **Live App:** [lifebridge-ai-topaz.vercel.app](https://lifebridge-ai-topaz.vercel.app)
 - **Repository:** [Harsha-code-per/LifeBridge-AI](https://github.com/Harsha-code-per/LifeBridge-AI)
 - **Stack:** TypeScript end-to-end · React 19 + Vite · Hono API (Node + Vercel Serverless) · `@google/genai` · Zod v4 (`jitless`) · Vitest · Playwright + `@axe-core/playwright`
 
