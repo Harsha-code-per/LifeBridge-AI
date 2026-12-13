@@ -150,6 +150,7 @@ export function FragmentCard(props: FragmentCardProps) {
         mediaMimeType={fragment.mediaMimeType}
         hasMedia={Boolean(fragment.mediaBase64 && fragment.mediaMimeType)}
         onToggleVoice={handleToggleVoice}
+        onClearVoiceError={voice.clearVoiceError}
         {...mediaHandlers}
       />
     </div>

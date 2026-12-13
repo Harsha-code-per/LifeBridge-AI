@@ -22,7 +22,9 @@ export function ActionStepsSection({ steps, language }: ActionStepsSectionProps)
           <li key={step.id} className="step-card">
             <div className="step-meta">
               <span>{HORIZON_LABELS[language][step.horizon]}</span>
-              <span>{step.sourceTag === 'gemini' ? 'Gemini' : 'Rules'}</span>
+              <span>
+                {step.sourceTag === 'gemini' ? copy.sourceTagGemini : copy.sourceTagRules}
+              </span>
             </div>
             <strong>{step.title}</strong>
             <div>{step.instruction}</div>

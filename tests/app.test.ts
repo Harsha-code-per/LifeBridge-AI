@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { GET, POST } from '../api/index.js';
 import { createApp } from '../src/app.js';
 import { loadEnv } from '../src/config/env.js';
 import { HTTP_STATUS } from '../src/config/http.js';
@@ -7,6 +9,7 @@ import {
   MAX_AUDIO_BASE64_LENGTH,
   MAX_RATE_LIMIT_BUCKETS,
 } from '../src/config/limits.js';
+import { SECURITY_HEADERS } from '../src/config/security-policy.js';
 import { crisisFragmentSchema } from '../src/features/crisis-triage/schemas.js';
 import { CrisisTriageService } from '../src/features/crisis-triage/service.js';
 import { getCrisisStrategy } from '../src/features/crisis-triage/strategies/registry.js';
@@ -224,5 +227,19 @@ describe('Hono HTTP app security and routes', () => {
       });
       expect(res.status).toBe(HTTP_STATUS.OK);
     }
+  });
+
+  it('keeps vercel.json headers synchronized with SECURITY_HEADERS and exports Vercel HTTP handlers', async () => {
+    const vercelConfig = JSON.parse(readFileSync('vercel.json', 'utf-8')) as {
+      headers: { source: string; headers: { key: string; value: string }[] }[];
+    };
+    const rootRule = vercelConfig.headers.find((entry) => entry.source === '/(.*)');
+    expect(rootRule).toBeDefined();
+    const headerMap = Object.fromEntries((rootRule?.headers ?? []).map((h) => [h.key, h.value]));
+    expect(headerMap).toEqual(SECURITY_HEADERS);
+    expect(typeof GET).toBe('function');
+    expect(typeof POST).toBe('function');
+    const healthRes = await GET(new Request('https://lifebridge.local/api/health'));
+    expect(healthRes.status).toBe(HTTP_STATUS.OK);
   });
 });

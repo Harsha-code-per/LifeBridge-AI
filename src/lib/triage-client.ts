@@ -3,7 +3,12 @@
  * Browser triage HTTP client with deterministic offline fallback when the server is unreachable.
  */
 
-import { DEFAULT_GEMINI_TIMEOUT_MS } from '../config/limits.js';
+import { UI_COPY } from '../config/labels.js';
+import {
+  BODY_LIMIT_BYTES,
+  DEFAULT_GEMINI_MODELS,
+  DEFAULT_GEMINI_TIMEOUT_MS,
+} from '../config/limits.js';
 import { buildActionBridge } from '../features/action-bridge/planner.js';
 import { assessCrisisDeterministically } from '../features/crisis-triage/engine.js';
 import { triageRequestSchema } from '../features/crisis-triage/schemas.js';
@@ -79,7 +84,9 @@ async function fetchTriageResult(payload: TriageRequest): Promise<ActionBridgeRe
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(DEFAULT_GEMINI_TIMEOUT_MS + 10_000),
+    signal: AbortSignal.timeout(
+      DEFAULT_GEMINI_TIMEOUT_MS * Math.max(1, DEFAULT_GEMINI_MODELS.length) + 5_000,
+    ),
   });
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as {
@@ -102,35 +109,49 @@ function applySubmitFailure(
   if (options.isStale?.()) {
     return;
   }
+  const suffix = UI_COPY[payload.context.language].offlineRulesSuffix;
   options.setResult(runLocalTriageFallback(payload));
-  options.setServerError(
-    error instanceof Error ? `${error.message} (Offline safety rules applied)` : null,
-  );
+  options.setServerError(error instanceof Error ? `${error.message} ${suffix}` : null);
 }
 
-/** Validates input fragments/context and posts to /api/triage with transparent offline fallback. */
-export async function executeTriageSubmit(options: SubmitTriageOptions): Promise<boolean> {
+function validateSubmitPayload(options: SubmitTriageOptions): TriageRequest | null {
   const parsed = triageRequestSchema.safeParse({
     fragments: stripClientPreviews(options.fragments),
     context: options.context,
   });
+  const firstId = options.fragments[0]?.id ?? 'F1';
   if (!parsed.success) {
-    const firstId = options.fragments[0]?.id ?? 'F1';
     options.setErrors(
       parsed.error.issues.map((i) => ({ fieldId: `fragment-text-${firstId}`, message: i.message })),
     );
-    return false;
+    return null;
   }
+  if (JSON.stringify(parsed.data).length > BODY_LIMIT_BYTES) {
+    options.setErrors([
+      {
+        fieldId: `fragment-text-${firstId}`,
+        message: UI_COPY[parsed.data.context.language].payloadTooLargeClient,
+      },
+    ]);
+    return null;
+  }
+  return parsed.data;
+}
+
+/** Validates input fragments/context and posts to /api/triage with transparent offline fallback. */
+export async function executeTriageSubmit(options: SubmitTriageOptions): Promise<boolean> {
+  const payload = validateSubmitPayload(options);
+  if (!payload) return false;
   const staleCheck = options.isStale ?? (() => false);
   options.setErrors([]);
   options.setServerError(null);
   options.setStatus('locking');
   try {
-    const live = await fetchTriageResult(parsed.data);
+    const live = await fetchTriageResult(payload);
     if (!staleCheck()) options.setResult(live);
   } catch (error) {
     logger.warn('Falling back to deterministic triage after API error', { error: String(error) });
-    applySubmitFailure(error, parsed.data, options);
+    applySubmitFailure(error, payload, options);
   }
   if (!staleCheck()) options.setStatus('locked');
   return true;

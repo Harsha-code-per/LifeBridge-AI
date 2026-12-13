@@ -39,7 +39,9 @@ describe('App full user triage flow', () => {
     await user.clear(firstTextarea);
     await user.click(screen.getByRole('button', { name: /Lock Signal/i }));
 
-    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Please fix before locking signal/i).closest('[role="alert"]'),
+    ).toBeInTheDocument();
     expect(firstTextarea).toHaveAttribute('aria-invalid', 'true');
   });
 

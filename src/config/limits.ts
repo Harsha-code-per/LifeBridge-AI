@@ -41,6 +41,7 @@ export const IMAGE_JPEG_QUALITY = 0.78;
 export const MAX_CRITICAL_FACTS = 5;
 export const DEFAULT_DEV_ORIGIN = 'http://localhost:5173';
 export const DEFAULT_LOCAL_HOST_ORIGIN = 'http://127.0.0.1:5173';
+/** Ordered Gemini model chain (primary Gemini 3 Lite verified live in production; 2.5 Flash fallbacks). */
 export const DEFAULT_GEMINI_MODELS = [
   'gemini-3.5-flash-lite',
   'gemini-2.5-flash',

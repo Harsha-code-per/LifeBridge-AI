@@ -30,6 +30,7 @@ interface FragmentMediaControlsProps {
     mediaMimeType: 'audio/webm' | 'audio/mp3' | 'audio/mpeg' | 'audio/wav' | 'audio/ogg';
   }) => void;
   onClearMedia: () => void;
+  onClearVoiceError: () => void;
 }
 
 function MediaPreviewBanner({
@@ -73,15 +74,7 @@ function MediaPreviewBanner({
   );
 }
 
-function MediaButtonRow({
-  fragmentId,
-  language,
-  voiceSupported,
-  isListening,
-  onToggleVoice,
-  onSelectPhoto,
-  onSelectAudio,
-}: {
+function MediaButtonRow(props: {
   fragmentId: string;
   language: SupportedLanguage;
   voiceSupported: boolean;
@@ -90,6 +83,15 @@ function MediaButtonRow({
   onSelectPhoto: (event: ChangeEvent<HTMLInputElement>) => void;
   onSelectAudio: (event: ChangeEvent<HTMLInputElement>) => void;
 }) {
+  const {
+    fragmentId,
+    language,
+    voiceSupported,
+    isListening,
+    onToggleVoice,
+    onSelectPhoto,
+    onSelectAudio,
+  } = props;
   const copy = UI_COPY[language];
   const MicIcon = isListening ? MicOff : Mic;
   return (
@@ -133,10 +135,13 @@ async function handleFileAction(options: {
   event: ChangeEvent<HTMLInputElement>;
   action: (file: File) => Promise<void>;
   setMediaError: (err: string | null) => void;
+  clearVoiceError: () => void;
   fallbackMsg: string;
 }): Promise<void> {
   const file = options.event.target.files?.[0];
+  options.event.target.value = '';
   if (!file) return;
+  options.clearVoiceError();
   options.setMediaError(null);
   try {
     await options.action(file);
@@ -166,6 +171,7 @@ export function FragmentMediaControls(props: FragmentMediaControlsProps) {
               props.onAttachPhoto(await compressImageToBase64(file));
             },
             setMediaError,
+            clearVoiceError: props.onClearVoiceError,
             fallbackMsg: 'Could not process image file.',
           });
         }}
@@ -176,6 +182,7 @@ export function FragmentMediaControls(props: FragmentMediaControlsProps) {
               props.onAttachAudio(await encodeAudioFileToBase64(file));
             },
             setMediaError,
+            clearVoiceError: props.onClearVoiceError,
             fallbackMsg: 'Could not read audio clip.',
           });
         }}

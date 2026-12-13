@@ -82,6 +82,12 @@ interface UiCopy {
   meterUnitLabel: string;
   copyFailed: string;
   voiceError: string;
+  offlineRulesSuffix: string;
+  payloadTooLargeClient: string;
+  sourceTagGemini: string;
+  sourceTagRules: string;
+  offlineSmsCategory: string;
+  fieldReadinessCategory: string;
 }
 
 export const UI_COPY: Record<SupportedLanguage, UiCopy> = {
@@ -171,6 +177,13 @@ export const UI_COPY: Record<SupportedLanguage, UiCopy> = {
     meterUnitLabel: 'out of 100',
     copyFailed: 'Clipboard unavailable — use Download .txt instead.',
     voiceError: 'Microphone access denied or audio failed — type or attach audio.',
+    offlineRulesSuffix: '(Offline safety rules applied)',
+    payloadTooLargeClient:
+      'Combined fragments exceed the 1.5 MB upload limit — remove a large attachment.',
+    sourceTagGemini: 'Gemini',
+    sourceTagRules: 'Rules',
+    offlineSmsCategory: 'Offline / SMS',
+    fieldReadinessCategory: 'Field Readiness',
   },
   hi: {
     skipLink: 'ट्राइएज कार्यक्षेत्र पर जाएं',
@@ -258,6 +271,12 @@ export const UI_COPY: Record<SupportedLanguage, UiCopy> = {
     meterUnitLabel: '100 में से',
     copyFailed: 'क्लिपबोर्ड अनुपलब्ध — .txt डाउनलोड का उपयोग करें।',
     voiceError: 'माइक अनुमति अस्वीकृत या ऑडियो विफल — लिखें या ऑडियो जोड़ें।',
+    offlineRulesSuffix: '(ऑफलाइन सुरक्षा नियम लागू)',
+    payloadTooLargeClient: 'कुल सामग्री 1.5 MB सीमा से अधिक है — कृपया बड़ा मीडिया हटाएं।',
+    sourceTagGemini: 'जेमिनी',
+    sourceTagRules: 'नियम',
+    offlineSmsCategory: 'ऑफलाइन / एसएमएस',
+    fieldReadinessCategory: 'त्वरित तैयारी',
   },
   kn: {
     skipLink: 'ತುರ್ತು ಕಾರ್ಯಕ್ಷೇತ್ರಕ್ಕೆ ತೆರಳಿ',
@@ -345,6 +364,12 @@ export const UI_COPY: Record<SupportedLanguage, UiCopy> = {
     meterUnitLabel: '100 ರಲ್ಲಿ',
     copyFailed: 'ಕ್ಲಿಪ್‌ಬೋರ್ಡ್ ಲಭ್ಯವಿಲ್ಲ — .txt ಡೌನ್‌ಲೋಡ್ ಬಳಸಿ.',
     voiceError: 'ಮೈಕ್ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ — ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಆಡಿಯೋ ಲಗತ್ತಿಸಿ.',
+    offlineRulesSuffix: '(ಆಫ್‌ಲೈನ್ ಸುರಕ್ಷತಾ ನಿಯಮಗಳು ಅನ್ವಯ)',
+    payloadTooLargeClient: 'ಒಟ್ಟು ಗಾತ್ರ 1.5 MB ಮಿತಿಯನ್ನು ಮೀರಿದೆ — ದಯವಿಟ್ಟು ದೊಡ್ಡ ಫೈಲ್ ತೆಗೆಯಿರಿ.',
+    sourceTagGemini: 'ಜೆಮಿನಿ',
+    sourceTagRules: 'ನಿಯಮಗಳು',
+    offlineSmsCategory: 'ಆಫ್‌ಲೈನ್ / SMS',
+    fieldReadinessCategory: 'ಕ್ಷೇತ್ರ ಸಿದ್ಧತೆ',
   },
 };
 

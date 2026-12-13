@@ -3,6 +3,7 @@
  * Context-aware resource matcher that filters, localizes, and prioritizes emergency contacts and field kits.
  */
 
+import { UI_COPY } from '../../config/labels.js';
 import type {
   CrisisCategory,
   MatchedResource,
@@ -93,6 +94,21 @@ const ROLE_PREPARATION_RESOURCE: Record<
   },
 };
 
+function buildPrepResource(context: UserContext): MatchedResource {
+  const ui = UI_COPY[context.language];
+  const roleKit = ROLE_PREPARATION_RESOURCE[context.role][context.language];
+  return {
+    id: `prep-${context.role}`,
+    name: roleKit.name,
+    category:
+      context.mobility === 'low_bandwidth' ? ui.offlineSmsCategory : ui.fieldReadinessCategory,
+    contact: roleKit.contact,
+    actionType: context.role === 'volunteer' ? 'coordinate' : 'prepare',
+    rationale: roleKit.rationale,
+    priority: 'P1',
+  };
+}
+
 /** Selects and prioritizes verified helplines and role-specific resources for the crisis context. */
 export function matchResourcesForCrisis(
   category: CrisisCategory,
@@ -117,16 +133,5 @@ export function matchResourcesForCrisis(
     })
     .sort((a, b) => PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority]);
 
-  const roleKit = ROLE_PREPARATION_RESOURCE[context.role][language];
-  const prepResource: MatchedResource = {
-    id: `prep-${context.role}`,
-    name: roleKit.name,
-    category: context.mobility === 'low_bandwidth' ? 'Offline / SMS' : 'Field Readiness',
-    contact: roleKit.contact,
-    actionType: context.role === 'volunteer' ? 'coordinate' : 'prepare',
-    rationale: roleKit.rationale,
-    priority: 'P1',
-  };
-
-  return [...matchedHelplines.slice(0, 4), prepResource];
+  return [...matchedHelplines.slice(0, 4), buildPrepResource(context)];
 }

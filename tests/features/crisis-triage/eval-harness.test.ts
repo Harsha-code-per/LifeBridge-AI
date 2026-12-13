@@ -88,6 +88,34 @@ describe('Crisis Triage Golden Evaluation & Prompt-Injection Suite', () => {
     expect(knResult.extractedWho).toContain('ಸ್ವಯಂಸೇವಕ');
   });
 
+  it('classifies pure Hindi and Kannada emergency reports accurately in offline mode', () => {
+    const hiFlood = assessCrisisDeterministically({
+      fragments: [{ id: 'F1', kind: 'text_message', text: 'गांव में भारी बाढ़ और जलभराव है' }],
+      context: {
+        role: 'family',
+        mobility: 'trapped',
+        language: 'hi',
+        locationHint: 'मुख्य बस्ती',
+        peopleAffected: 4,
+        vulnerablePresent: true,
+      },
+    });
+    expect(hiFlood.category).toBe('flood');
+
+    const knMissing = assessCrisisDeterministically({
+      fragments: [{ id: 'F1', kind: 'text_message', text: 'ಮಗು ಕಾಣೆಯಾದ ಮಾಹಿತಿ ಬಂದಿದೆ' }],
+      context: {
+        role: 'family',
+        mobility: 'standard',
+        language: 'kn',
+        locationHint: 'ಬಸ್ ನಿಲ್ದಾಣ',
+        peopleAffected: 1,
+        vulnerablePresent: true,
+      },
+    });
+    expect(knMissing.category).toBe('missing_person');
+  });
+
   it('sorts merged AI actionSteps cleanly by urgency horizon', () => {
     const request: TriageRequest = {
       fragments: [{ id: 'F1', kind: 'text_message', text: 'Medical chest pain emergency at home' }],

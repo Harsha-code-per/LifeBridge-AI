@@ -163,16 +163,12 @@ export function ActionBridgeView({
         </h2>
         {result && <ProvenanceTag result={result} language={language} />}
       </div>
-      <SignalLockRail
-        status={status}
-        fragmentCount={result ? result.provenance.fragmentCount : 0}
-        language={language}
-      />
+      <SignalLockRail status={status} />
       <div className="sr-only" aria-live="polite">
         {resolveLiveAnnouncement(status, copy, result)}
       </div>
       {serverError && (
-        <div role="status" className="error-summary">
+        <div role="alert" className="error-summary">
           {serverError}
         </div>
       )}
