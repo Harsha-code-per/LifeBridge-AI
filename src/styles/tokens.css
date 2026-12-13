@@ -1,0 +1,39 @@
+/*
+ * Design Direction 1: "Signal Lock" — Swiss Emergency Editorial
+ * Warm Alabaster, Carbon Ink, Signal Vermilion (<5% accent), Triage Amber, Verified Teal.
+ * All foreground/background pairs verified >= 4.5:1 WCAG AA contrast.
+ */
+
+:root {
+  --bg-paper: #f7f5f0;
+  --bg-surface: #ffffff;
+  --bg-subtle: #edeae2;
+  --ink-primary: #111315;
+  --ink-secondary: #46494e;
+  --rule-hairline: #d6d3cd;
+  --rule-strong: #111315;
+
+  --accent-vermilion: #c92a1d;
+  --accent-vermilion-ink: #ffffff;
+  --accent-amber: #9a3412;
+  --accent-amber-ink: #ffffff;
+  --accent-teal: #0b5d56;
+  --accent-teal-ink: #ffffff;
+  --focus-ring: #1d4ed8;
+
+  --font-display:
+    'Space Grotesk Variable', 'Plus Jakarta Sans Variable', 'Noto Sans Devanagari', system-ui,
+    sans-serif;
+  --font-body:
+    'Plus Jakarta Sans Variable', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, monospace;
+
+  --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-shift: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-ui: 200ms;
+  --dur-enter: 520ms;
+  --dur-lock: 820ms;
+
+  --radius-sm: 4px;
+  --radius-md: 8px;
+}

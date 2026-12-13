@@ -1,0 +1,92 @@
+/**
+ * @module lib/triage-client
+ * Browser triage HTTP client with deterministic offline fallback when the server is unreachable.
+ */
+
+import { DEFAULT_GEMINI_TIMEOUT_MS } from '../config/limits.js';
+import { buildActionBridge } from '../features/action-bridge/planner.js';
+import { assessCrisisDeterministically } from '../features/crisis-triage/engine.js';
+import { triageRequestSchema } from '../features/crisis-triage/schemas.js';
+import type {
+  ActionBridgeResult,
+  CrisisFragment,
+  TriageRequest,
+  UserContext,
+} from '../types/crisis.js';
+import { logger } from './logger.js';
+
+export interface ClientFragment extends CrisisFragment {
+  previewUrl?: string;
+}
+
+export interface ValidationIssue {
+  fieldId: string;
+  message: string;
+}
+
+/** Strips client-only image preview URLs before sending fragments to the server schema. */
+export function stripClientPreviews(fragments: readonly ClientFragment[]): CrisisFragment[] {
+  return fragments.map(({ previewUrl: _p, ...rest }) => rest);
+}
+
+/** Computes a local deterministic Action Bridge when the server is unreachable or during instant preset switches. */
+export function runLocalTriageFallback(payload: TriageRequest): ActionBridgeResult {
+  const baseline = assessCrisisDeterministically(payload);
+  return buildActionBridge(payload, baseline, {
+    insight: null,
+    modelUsed: null,
+    cached: false,
+  });
+}
+
+async function fetchTriageResult(payload: TriageRequest): Promise<ActionBridgeResult> {
+  const response = await fetch('/api/triage', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(DEFAULT_GEMINI_TIMEOUT_MS + 5_000),
+  });
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as {
+      error?: { message?: string };
+    } | null;
+    throw new Error(body?.error?.message ?? `Server responded with ${String(response.status)}`);
+  }
+  return (await response.json()) as ActionBridgeResult;
+}
+
+/** Validates input fragments/context and posts to /api/triage with transparent offline fallback. */
+export async function executeTriageSubmit(options: {
+  fragments: readonly ClientFragment[];
+  context: UserContext;
+  setErrors: (issues: ValidationIssue[]) => void;
+  setServerError: (msg: string | null) => void;
+  setStatus: (s: 'idle' | 'locking' | 'locked') => void;
+  setResult: (res: ActionBridgeResult) => void;
+}): Promise<boolean> {
+  const parsed = triageRequestSchema.safeParse({
+    fragments: stripClientPreviews(options.fragments),
+    context: options.context,
+  });
+  if (!parsed.success) {
+    const firstId = options.fragments[0]?.id ?? 'F1';
+    options.setErrors(
+      parsed.error.issues.map((i) => ({ fieldId: `fragment-text-${firstId}`, message: i.message })),
+    );
+    return false;
+  }
+  options.setErrors([]);
+  options.setServerError(null);
+  options.setStatus('locking');
+  try {
+    options.setResult(await fetchTriageResult(parsed.data));
+  } catch (error) {
+    logger.warn('Falling back to deterministic triage after API error', { error: String(error) });
+    options.setResult(runLocalTriageFallback(parsed.data));
+    options.setServerError(
+      error instanceof Error ? `${error.message} (Offline safety rules applied)` : null,
+    );
+  }
+  options.setStatus('locked');
+  return true;
+}
