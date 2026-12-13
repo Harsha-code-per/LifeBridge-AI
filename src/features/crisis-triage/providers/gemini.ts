@@ -4,9 +4,13 @@
  * prompt-injection XML fencing, ordered model-chain fallback, and AbortSignal timeout enforcement.
  */
 
-import { GoogleGenAI, type Part } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, type Part } from '@google/genai';
 import { z } from 'zod';
-import { GEMINI_TEMPERATURE, MIN_GEMINI_TIMEOUT_MS } from '../../../config/limits.js';
+import {
+  GEMINI_MAX_OUTPUT_TOKENS,
+  GEMINI_TEMPERATURE,
+  MIN_GEMINI_TIMEOUT_MS,
+} from '../../../config/limits.js';
 import { escapePromptFence } from '../../../lib/hash.js';
 import { logger } from '../../../lib/logger.js';
 import type {
@@ -55,6 +59,8 @@ export function createGoogleGenAIRunner(apiKey: string): GeminiModelRunner {
       config: {
         systemInstruction: params.systemInstruction,
         temperature: GEMINI_TEMPERATURE,
+        maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
         responseMimeType: 'application/json',
         responseJsonSchema: params.responseJsonSchema,
         httpOptions: { timeout: safeTimeout },

@@ -13,9 +13,10 @@ export const MAX_LOCATION_HINT_LENGTH = 160;
 export const MAX_SUMMARY_LENGTH = 420;
 export const MAX_STEP_TEXT_LENGTH = 240;
 
-export const DEFAULT_GEMINI_TIMEOUT_MS = 15_000;
+export const DEFAULT_GEMINI_TIMEOUT_MS = 20_000;
 export const MIN_GEMINI_TIMEOUT_MS = 10_000;
 export const GEMINI_TEMPERATURE = 0.2;
+export const GEMINI_MAX_OUTPUT_TOKENS = 1_200;
 
 export const CACHE_MAX_ENTRIES = 128;
 export const CACHE_TTL_MS = 15 * 60 * 1_000;

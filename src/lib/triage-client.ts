@@ -54,7 +54,7 @@ async function fetchTriageResult(payload: TriageRequest): Promise<ActionBridgeRe
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(DEFAULT_GEMINI_TIMEOUT_MS + 5_000),
+    signal: AbortSignal.timeout(DEFAULT_GEMINI_TIMEOUT_MS + 10_000),
   });
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as {
