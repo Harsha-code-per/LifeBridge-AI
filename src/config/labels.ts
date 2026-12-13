@@ -56,6 +56,7 @@ interface UiCopy {
   dialNow: string;
   errorPrefix: string;
   howItWorksTitle: string;
+  howCards: readonly { title: string; body: string }[];
   footerPrivacy: string;
   provenanceAi: string;
   provenanceRules: string;
@@ -109,6 +110,20 @@ export const UI_COPY: Record<SupportedLanguage, UiCopy> = {
     dialNow: 'Call',
     errorPrefix: 'Please fix before locking signal:',
     howItWorksTitle: 'How LIFEBridge Turns Chaos into Action',
+    howCards: [
+      {
+        title: '1. Deterministic Safety Rules',
+        body: 'Pure domain rules classify all 6 crisis types, compute P0–P3 severity and response windows in code, and detect missing facts or contradictions first.',
+      },
+      {
+        title: '2. Gemini Multimodal Fusion',
+        body: 'Fenced text, live voice transcripts, and EXIF-stripped photos are fused via schema-validated Gemini JSON output with verbatim source citations.',
+      },
+      {
+        title: '3. Context-Aware Action Bridge',
+        body: 'Outputs adapt to your role, mobility, vulnerable dependents, and language (EN / HI / KN), ready for one-tap 112/108 dialing and WhatsApp handoff.',
+      },
+    ],
     footerPrivacy:
       'LIFEBridge AI processes reports statelessly in memory and never stores personal crisis messages. Always call 112 / 108 directly when life is in immediate danger.',
     provenanceAi: 'Gemini AI + Safety Rules',
@@ -161,6 +176,20 @@ export const UI_COPY: Record<SupportedLanguage, UiCopy> = {
     dialNow: 'कॉल करें',
     errorPrefix: 'आगे बढ़ने से पहले कृपया सुधारें:',
     howItWorksTitle: 'LIFEBridge कैसे निर्णय लेता है',
+    howCards: [
+      {
+        title: '1. सटीक सुरक्षा नियम',
+        body: 'सबसे पहले नियम सभी 6 संकट श्रेणियों की पहचान करते हैं, P0–P3 गंभीरता तय करते हैं और अधूरे तथ्यों व विरोधाभास को पकड़ते हैं।',
+      },
+      {
+        title: '2. जेमिनी मल्टीमॉडल विश्लेषण',
+        body: 'सुरक्षित टेक्स्ट, आवाज और फोटो को स्कीमा-सत्यापित जेमिनी JSON के माध्यम से सटीक संदर्भों के साथ जोड़ा जाता है।',
+      },
+      {
+        title: '3. स्थिति के अनुसार कार्य योजना',
+        body: 'आपकी भूमिका, परिस्थिति और भाषा के अनुसार 112/108 कॉल और व्हाट्सएप साझा करने योग्य कार्ड तुरंत तैयार होता है।',
+      },
+    ],
     footerPrivacy:
       'LIFEBridge AI आपके संदेशों को सर्वर पर सहेजता नहीं है। जान को तत्काल खतरा होने पर सीधे 112 / 108 पर कॉल करें।',
     provenanceAi: 'जेमिनी AI + सुरक्षा नियम',
@@ -213,6 +242,20 @@ export const UI_COPY: Record<SupportedLanguage, UiCopy> = {
     dialNow: 'ಕರೆ',
     errorPrefix: 'ದಯವಿಟ್ಟು ಸರಿಪಡಿಸಿ:',
     howItWorksTitle: 'LIFEBridge ಹೇಗೆ ಕಾರ್ಯನಿರ್ವಹಿಸುತ್ತದೆ',
+    howCards: [
+      {
+        title: '1. ಸುರಕ್ಷತಾ ನಿಯಮಗಳ ವಿಶ್ಲೇಷಣೆ',
+        body: 'ಮೊದಲಿಗೆ ನಿಯಮಗಳು ಎಲ್ಲಾ 6 ತುರ್ತು ವಿಧಗಳನ್ನು ವರ್ಗೀಕರಿಸಿ, P0–P3 ತೀವ್ರತೆ ಮತ್ತು ಕೊರತೆ ಪ್ರಶ್ನೆಗಳನ್ನು ಪತ್ತೆಹಚ್ಚುತ್ತವೆ.',
+      },
+      {
+        title: '2. ಜೆಮಿನಿ ಮಲ್ಟಿಮೋಡಲ್ ಸಂಯೋಜನೆ',
+        body: 'ಪಠ್ಯ, ಧ್ವನಿ ಮತ್ತು ಫೋಟೋಗಳನ್ನು ಸ್ಕೀಮಾ-ಪರಿಶೀಲಿಸಿದ ಜೆಮಿನಿ JSON ಮೂಲಕ ನಿಖರ ಉಲ್ಲೇಖಗಳೊಂದಿಗೆ ಜೋಡಿಸಲಾಗುತ್ತದೆ.',
+      },
+      {
+        title: '3. ಪರಿಸ್ಥಿತಿಗೆ ತಕ್ಕ ಕ್ರಿಯಾ ಸೇತುವೆ',
+        body: 'ನಿಮ್ಮ ಪಾತ್ರ, ಚಲನೆ ಮತ್ತು ಭಾಷೆಗೆ ಅನುಗುಣವಾಗಿ 112/108 ಕರೆ ಮತ್ತು ವಾಟ್ಸಾಪ್ ಹಂಚಿಕೆ ಕಾರ್ಡ್ ಸಿದ್ಧವಾಗುತ್ತದೆ.',
+      },
+    ],
     footerPrivacy:
       'LIFEBridge AI ವೈಯಕ್ತಿಕ ಸಂದೇಶಗಳನ್ನು ಸರ್ವರ್‌ನಲ್ಲಿ ಉಳಿಸುವುದಿಲ್ಲ. ಜೀವಕ್ಕೆ ತಕ್ಷಣದ ಅಪಾಯವಿದ್ದರೆ 112 / 108 ಗೆ ಕರೆ ಮಾಡಿ.',
     provenanceAi: 'ಜೆಮಿನಿ AI + ಸುರಕ್ಷತಾ ನಿಯಮಗಳು',

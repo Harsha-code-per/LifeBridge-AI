@@ -67,7 +67,7 @@ export function App() {
           />
         </div>
 
-        <HowItWorksSection title={copy.howItWorksTitle} />
+        <HowItWorksSection language={triage.context.language} />
       </main>
 
       <footer className="site-footer no-print">

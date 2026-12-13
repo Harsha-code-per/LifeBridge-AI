@@ -142,7 +142,16 @@ function extractTime(fragments: readonly CrisisFragment[], combinedText: string)
 }
 
 function extractWho(context: UserContext): string {
-  const countLabel = `${String(context.peopleAffected)} ${context.peopleAffected === 1 ? 'person' : 'people'}`;
+  const n = String(context.peopleAffected);
+  if (context.language === 'hi') {
+    const vuln = context.vulnerablePresent ? ' (संवेदनशील व्यक्ति शामिल)' : '';
+    return `${n} व्यक्ति प्रभावित · भूमिका: ${context.role}${vuln}`;
+  }
+  if (context.language === 'kn') {
+    const vuln = context.vulnerablePresent ? ' (ಮಕ್ಕಳು/ವೃದ್ಧರು ಇದ್ದಾರೆ)' : '';
+    return `${n} ಜನರು ಪ್ರಭಾವಿತರು · ಪಾತ್ರ: ${context.role}${vuln}`;
+  }
+  const countLabel = `${n} ${context.peopleAffected === 1 ? 'person' : 'people'}`;
   const vulnSuffix = context.vulnerablePresent ? ' (vulnerable dependents present)' : '';
   return `${countLabel} affected · reported by ${context.role}${vulnSuffix}`;
 }
