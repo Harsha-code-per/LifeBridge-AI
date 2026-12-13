@@ -3,8 +3,9 @@
  * Result-first tabbed Action Bridge displaying overview, actions & helplines, gaps & citations, and handoff card.
  */
 
-import { type KeyboardEvent, type RefObject, useState } from 'react';
+import { type RefObject, useRef, useState } from 'react';
 import { UI_COPY } from '../config/labels.js';
+import { handleRovingKeyDown } from '../lib/roving-focus.js';
 import type { ActionBridgeResult, SupportedLanguage } from '../types/crisis.js';
 import { ActionStepsSection } from './ActionStepsSection.js';
 import { BriefSummarySection } from './BriefSummarySection.js';
@@ -55,6 +56,7 @@ function BridgeTabBar({
   onSelectTab: (tab: BridgeTab) => void;
 }) {
   const copy = UI_COPY[language];
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const gapCount =
     result.missingFacts.length +
     result.contradictions.length +
@@ -65,27 +67,32 @@ function BridgeTabBar({
     { id: 'handoff', label: copy.tabHandoff },
   ];
 
-  const handleKeyDown = (idx: number, event: KeyboardEvent<HTMLButtonElement>) => {
-    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
-    event.preventDefault();
-    const step = event.key === 'ArrowRight' ? 1 : -1;
-    const next = tabs[(idx + step + tabs.length) % tabs.length];
-    if (next) onSelectTab(next.id);
-  };
-
   return (
     <div className="bridge-tablist" role="tablist" aria-label={copy.bridgeHeading}>
       {tabs.map((tab, idx) => (
         <button
           key={tab.id}
+          ref={(el) => {
+            tabRefs.current[tab.id] = el;
+          }}
           id={`bridge-tab-${tab.id}`}
           type="button"
           role="tab"
           aria-selected={activeTab === tab.id}
+          tabIndex={activeTab === tab.id ? 0 : -1}
           aria-controls={`bridge-panel-${tab.id}`}
           className="bridge-tab"
-          onKeyDown={(e) => {
-            handleKeyDown(idx, e);
+          onKeyDown={(event) => {
+            handleRovingKeyDown({
+              event,
+              index: idx,
+              items: tabs,
+              getKey: (item) => item.id,
+              refs: tabRefs.current,
+              onSelect: (item) => {
+                onSelectTab(item.id);
+              },
+            });
           }}
           onClick={() => {
             onSelectTab(tab.id);
@@ -129,6 +136,15 @@ function BridgeTabPanel({
   );
 }
 
+function resolveLiveAnnouncement(
+  status: 'idle' | 'locking' | 'locked',
+  copy: (typeof UI_COPY)[SupportedLanguage],
+  result: ActionBridgeResult | null,
+): string {
+  if (status === 'locking') return copy.analyzingButton;
+  return result?.situationBrief.headline ?? '';
+}
+
 export function ActionBridgeView({
   result,
   status,
@@ -140,28 +156,27 @@ export function ActionBridgeView({
   const [activeTab, setActiveTab] = useState<BridgeTab>('actions');
 
   return (
-    <section className="panel" aria-labelledby="bridge-heading" aria-live="polite">
+    <section className="panel" aria-labelledby="bridge-heading">
       <div className="panel-header">
         <h2 id="bridge-heading" className="panel-eyebrow">
           {copy.bridgeHeading}
         </h2>
         {result && <ProvenanceTag result={result} language={language} />}
       </div>
-
-      <SignalLockRail status={status} fragmentCount={result?.provenance.fragmentCount ?? 0} />
-
+      <SignalLockRail
+        status={status}
+        fragmentCount={result ? result.provenance.fragmentCount : 0}
+        language={language}
+      />
+      <div className="sr-only" aria-live="polite">
+        {resolveLiveAnnouncement(status, copy, result)}
+      </div>
       {serverError && (
         <div role="status" className="error-summary">
           {serverError}
         </div>
       )}
-
-      {!result ? (
-        <div>
-          <h3>{copy.emptyTitle}</h3>
-          <p>{copy.emptyBody}</p>
-        </div>
-      ) : (
+      {result ? (
         <div>
           <BriefSummarySection result={result} language={language} headingRef={headingRef} />
           <BridgeTabBar
@@ -171,6 +186,11 @@ export function ActionBridgeView({
             onSelectTab={setActiveTab}
           />
           <BridgeTabPanel activeTab={activeTab} result={result} language={language} />
+        </div>
+      ) : (
+        <div>
+          <h3>{copy.emptyTitle}</h3>
+          <p>{copy.emptyBody}</p>
         </div>
       )}
     </section>

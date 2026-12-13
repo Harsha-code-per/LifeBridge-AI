@@ -14,9 +14,9 @@
 | TypeScript check               | 0 errors                                                                                 | `npm run typecheck`     |
 | ESLint (`--max-warnings 0`)    | 0 errors, 0 warnings                                                                     | `npm run lint`          |
 | Dead-code check (`knip`)       | 0 unused files, 0 unused exports                                                         | `npm run deadcode`      |
-| Source files (`src/` + `api/`) | 52 files                                                                                 | `find src api -type f`  |
-| Longest logic file             | [src/features/crisis-triage/engine.ts](src/features/crisis-triage/engine.ts) (195 lines) | `wc -l`                 |
-| Longest component file         | [src/components/ActionBridgeView.tsx](src/components/ActionBridgeView.tsx) (85 lines)    | `wc -l`                 |
-| Unit & UI test suite           | 8 files (25 declarations / 30 executed cases)                                            | `npm run test:coverage` |
-| Line / Function coverage       | 97.06% lines / 94.07% functions                                                          | `npm run test:coverage` |
-| Playwright E2E suite           | 4/4 passed (Desktop + Pixel 7)                                                           | `npm run test:e2e`      |
+| Source files (`src/` + `api/`) | 55 files                                                                                 | `find src api -type f`  |
+| Longest logic file             | [src/features/crisis-triage/engine.ts](src/features/crisis-triage/engine.ts) (197 lines) | `wc -l`                 |
+| Longest component file         | [src/components/ContextFieldset.tsx](src/components/ContextFieldset.tsx) (206 lines)     | `wc -l`                 |
+| Unit & UI test suite           | 9 files (46 executed cases)                                                              | `npm run test:coverage` |
+| Line / Function / Branch cov   | 98.55% lines / 97.47% functions / 90.31% branches                                        | `npm run test:coverage` |
+| Playwright E2E suite           | 1 spec file, 6 passed (Desktop + Pixel 7)                                                | `npm run test:e2e`      |

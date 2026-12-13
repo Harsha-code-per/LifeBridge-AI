@@ -6,7 +6,19 @@ import { RulesFallbackProvider } from '../../../src/features/crisis-triage/provi
 import {
   GeminiFusionProvider,
   type GeminiGenerateParams,
+  createGoogleGenAIRunner,
 } from '../../../src/features/crisis-triage/providers/gemini.js';
+
+const generateContentMock = vi.fn().mockResolvedValue({ text: '{"ok":true}' });
+vi.mock('@google/genai', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@google/genai')>();
+  return {
+    ...actual,
+    GoogleGenAI: class MockGoogleGenAI {
+      models = { generateContent: generateContentMock };
+    },
+  };
+});
 import { LruTtlCache } from '../../../src/lib/cache.js';
 import type { AiFusionResult, GeminiInsight, TriageRequest } from '../../../src/types/crisis.js';
 
@@ -158,5 +170,35 @@ describe('CachedFusionProvider & RulesFallbackProvider', () => {
     const fallback = new RulesFallbackProvider();
     const res = await fallback.analyze(SAMPLE_REQUEST, baseline);
     expect(res).toEqual({ insight: null, modelUsed: null, cached: false });
+  });
+
+  it('configures ThinkingLevel.LOW only on Gemini 3 models in createGoogleGenAIRunner', async () => {
+    generateContentMock.mockClear();
+    const runner = createGoogleGenAIRunner('test-api-key');
+
+    await runner({
+      model: 'gemini-3.5-flash-lite',
+      contents: [{ text: 'hello' }],
+      systemInstruction: 'sys',
+      responseJsonSchema: { type: 'object' },
+      timeoutMs: 2_000,
+    });
+    const firstCall = generateContentMock.mock.calls[0]?.[0] as {
+      config: { thinkingConfig?: unknown; httpOptions: { timeout: number } };
+    };
+    expect(firstCall.config.thinkingConfig).toEqual({ thinkingLevel: 'LOW' });
+    expect(firstCall.config.httpOptions.timeout).toBeGreaterThanOrEqual(MIN_GEMINI_TIMEOUT_MS);
+
+    await runner({
+      model: 'gemini-2.5-flash',
+      contents: [{ text: 'hello' }],
+      systemInstruction: 'sys',
+      responseJsonSchema: { type: 'object' },
+      timeoutMs: 12_000,
+    });
+    const secondCall = generateContentMock.mock.calls[1]?.[0] as {
+      config: { thinkingConfig?: unknown };
+    };
+    expect(secondCall.config.thinkingConfig).toBeUndefined();
   });
 });

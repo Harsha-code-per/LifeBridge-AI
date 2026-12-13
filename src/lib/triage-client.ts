@@ -16,8 +16,16 @@ import type {
 import { logger } from './logger.js';
 
 export interface ClientFragment extends CrisisFragment {
-  previewUrl?: string;
+  previewUrl?: string | undefined;
 }
+
+export type ClientFragmentPatch = Partial<
+  Omit<ClientFragment, 'mediaBase64' | 'mediaMimeType' | 'previewUrl'>
+> & {
+  mediaBase64?: string | undefined;
+  mediaMimeType?: CrisisFragment['mediaMimeType'] | undefined;
+  previewUrl?: string | undefined;
+};
 
 export interface ValidationIssue {
   fieldId: string;
@@ -49,6 +57,23 @@ export function runLocalTriageFallback(payload: TriageRequest): ActionBridgeResu
   });
 }
 
+const REQUIRED_BRIDGE_FIELDS = [
+  'category',
+  'priority',
+  'severityScore',
+  'situationBrief',
+  'actionSteps',
+  'resources',
+  'provenance',
+] as const;
+
+function isActionBridgeResult(value: unknown): value is ActionBridgeResult {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  return REQUIRED_BRIDGE_FIELDS.every((key) => key in value);
+}
+
 async function fetchTriageResult(payload: TriageRequest): Promise<ActionBridgeResult> {
   const response = await fetch('/api/triage', {
     method: 'POST',
@@ -62,7 +87,11 @@ async function fetchTriageResult(payload: TriageRequest): Promise<ActionBridgeRe
     } | null;
     throw new Error(body?.error?.message ?? `Server responded with ${String(response.status)}`);
   }
-  return (await response.json()) as ActionBridgeResult;
+  const parsed: unknown = await response.json();
+  if (!isActionBridgeResult(parsed)) {
+    throw new Error('Unexpected response format from triage service');
+  }
+  return parsed;
 }
 
 function applySubmitFailure(

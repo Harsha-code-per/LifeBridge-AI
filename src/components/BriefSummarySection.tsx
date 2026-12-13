@@ -40,7 +40,7 @@ export function BriefSummarySection({ result, language, headingRef }: BriefSumma
           optimum={10}
           value={result.severityScore}
         >
-          {result.severityScore} out of 100
+          {result.severityScore} {copy.meterUnitLabel}
         </meter>
       </div>
 

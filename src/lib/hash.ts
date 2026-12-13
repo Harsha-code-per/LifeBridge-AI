@@ -10,7 +10,12 @@ export function hashPayload(value: unknown): string {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex');
 }
 
-/** Escapes angle brackets so untrusted user text cannot break XML prompt fences. */
+/** Escapes XML meta-characters and quotes so untrusted text cannot break prompt tags or attributes. */
 export function escapePromptFence(input: string): string {
-  return input.replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+  return input
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
 }

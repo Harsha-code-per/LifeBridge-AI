@@ -60,6 +60,7 @@ export function createGoogleGenAIRunner(apiKey: string): GeminiModelRunner {
   const ai = new GoogleGenAI({ apiKey });
   return async (params) => {
     const safeTimeout = Math.max(MIN_GEMINI_TIMEOUT_MS, params.timeoutMs);
+    const isGemini3 = params.model.startsWith('gemini-3');
     const response = await ai.models.generateContent({
       model: params.model,
       contents: [{ role: 'user', parts: params.contents }],
@@ -67,7 +68,7 @@ export function createGoogleGenAIRunner(apiKey: string): GeminiModelRunner {
         systemInstruction: params.systemInstruction,
         temperature: GEMINI_TEMPERATURE,
         maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
-        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        ...(isGemini3 ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}),
         responseMimeType: 'application/json',
         responseJsonSchema: params.responseJsonSchema,
         httpOptions: { timeout: safeTimeout, retryOptions: { attempts: 1 } },
@@ -80,9 +81,11 @@ export function createGoogleGenAIRunner(apiKey: string): GeminiModelRunner {
 
 function formatFencedFragments(fragments: TriageRequest['fragments']): string[] {
   return fragments.map((fragment) => {
+    const safeId = escapePromptFence(fragment.id);
+    const safeKind = escapePromptFence(fragment.kind);
     const safeText = escapePromptFence(fragment.text ?? '[media-only fragment]');
     const safeTime = escapePromptFence(fragment.capturedAt ?? 'unspecified');
-    return `<untrusted_fragment id="${fragment.id}" kind="${fragment.kind}" time="${safeTime}">${safeText}</untrusted_fragment>`;
+    return `<untrusted_fragment id="${safeId}" kind="${safeKind}" time="${safeTime}">${safeText}</untrusted_fragment>`;
   });
 }
 

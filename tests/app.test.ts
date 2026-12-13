@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { loadEnv } from '../src/config/env.js';
 import { HTTP_STATUS } from '../src/config/http.js';
-import { BODY_LIMIT_BYTES, MAX_AUDIO_BASE64_LENGTH } from '../src/config/limits.js';
+import {
+  BODY_LIMIT_BYTES,
+  MAX_AUDIO_BASE64_LENGTH,
+  MAX_RATE_LIMIT_BUCKETS,
+} from '../src/config/limits.js';
 import { crisisFragmentSchema } from '../src/features/crisis-triage/schemas.js';
 import { CrisisTriageService } from '../src/features/crisis-triage/service.js';
 import { getCrisisStrategy } from '../src/features/crisis-triage/strategies/registry.js';
@@ -33,7 +37,8 @@ describe('Hono HTTP app security and routes', () => {
     const app = createApp({ env: BASE_ENV });
     const res = await app.request('/api/health');
     expect(res.status).toBe(HTTP_STATUS.OK);
-    expect(res.headers.get('content-security-policy')).toContain("default-src 'self'");
+    expect(res.headers.get('content-security-policy')).toContain("object-src 'none'");
+    expect(res.headers.get('cross-origin-opener-policy')).toBe('same-origin');
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');
     expect(res.headers.get('cache-control')).toBe('no-store');
   });
@@ -79,6 +84,27 @@ describe('Hono HTTP app security and routes', () => {
       body: VALID_BODY,
     });
     expect(malformedOrigin.status).toBe(HTTP_STATUS.FORBIDDEN);
+
+    const crossSiteFetch = await app.request('/api/triage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'cross-site' },
+      body: VALID_BODY,
+    });
+    expect(crossSiteFetch.status).toBe(HTTP_STATUS.FORBIDDEN);
+
+    const evilReferer = await app.request('/api/triage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Referer: 'https://evil.example/form' },
+      body: VALID_BODY,
+    });
+    expect(evilReferer.status).toBe(HTTP_STATUS.FORBIDDEN);
+
+    const wrongType = await app.request('/api/triage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain', Origin: 'http://localhost:5173' },
+      body: VALID_BODY,
+    });
+    expect(wrongType.status).toBe(HTTP_STATUS.UNSUPPORTED_MEDIA_TYPE);
   });
 
   it('enforces 413 payload size limit, 429 rate limit, 404 unknown routes, and safe 500 handler', async () => {
@@ -151,6 +177,14 @@ describe('Hono HTTP app security and routes', () => {
     });
     expect(oversizedAudio.success).toBe(false);
 
+    const badBase64 = crisisFragmentSchema.safeParse({
+      id: 'F1',
+      kind: 'photo',
+      mediaMimeType: 'image/jpeg',
+      mediaBase64: '!!not-valid-base64!!',
+    });
+    expect(badBase64.success).toBe(false);
+
     const aiRuntime = createTriageRuntime(loadEnv({ GEMINI_API_KEY: 'test-only-placeholder' }));
     expect(aiRuntime.aiConfigured).toBe(true);
     expect(getCrisisStrategy('flood').category).toBe('flood');
@@ -165,6 +199,30 @@ describe('Hono HTTP app security and routes', () => {
       body: VALID_BODY,
     });
     expect(proxyRes.status).toBe(HTTP_STATUS.OK);
+
+    const streamedTooLarge = await app.request('/api/triage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:5173' },
+      body: JSON.stringify({
+        fragments: [{ id: 'F1', kind: 'text_message', text: 'x'.repeat(BODY_LIMIT_BYTES + 20) }],
+        context: { role: 'bystander', mobility: 'standard', language: 'en' },
+      }),
+    });
+    expect(streamedTooLarge.status).toBe(HTTP_STATUS.PAYLOAD_TOO_LARGE);
+
     logger.debug('Test diagnostic complete');
+  });
+
+  it('bounds in-memory rate limit buckets across many unique client IPs', async () => {
+    const app = createApp({ env: { ...BASE_ENV, rateLimitMaxRequests: 5 } });
+    for (let i = 0; i <= MAX_RATE_LIMIT_BUCKETS; i += 1) {
+      const ip = `198.51.${String(Math.floor(i / 250))}.${String(i % 250)}`;
+      const res = await app.request('/api/triage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-real-ip': ip },
+        body: VALID_BODY,
+      });
+      expect(res.status).toBe(HTTP_STATUS.OK);
+    }
   });
 });

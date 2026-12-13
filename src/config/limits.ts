@@ -8,7 +8,7 @@ export const BODY_LIMIT_BYTES = 1_500_000;
 export const MAX_FRAGMENTS = 6;
 export const MAX_FRAGMENT_TEXT_LENGTH = 2_000;
 export const MAX_IMAGE_BASE64_LENGTH = 900_000;
-export const MAX_AUDIO_BASE64_LENGTH = 900_000;
+export const MAX_AUDIO_BASE64_LENGTH = 700_000;
 export const MAX_LOCATION_HINT_LENGTH = 160;
 export const MAX_SUMMARY_LENGTH = 420;
 export const MAX_STEP_TEXT_LENGTH = 240;
@@ -23,6 +23,7 @@ export const CACHE_TTL_MS = 15 * 60 * 1_000;
 
 export const DEFAULT_RATE_LIMIT_WINDOW_MS = 60_000;
 export const DEFAULT_RATE_LIMIT_MAX_REQUESTS = 30;
+export const MAX_RATE_LIMIT_BUCKETS = 1_000;
 export const DEFAULT_SERVER_PORT = 3_001;
 
 export const SEVERITY_CRITICAL_THRESHOLD = 80;
@@ -42,6 +43,6 @@ export const DEFAULT_DEV_ORIGIN = 'http://localhost:5173';
 export const DEFAULT_LOCAL_HOST_ORIGIN = 'http://127.0.0.1:5173';
 export const DEFAULT_GEMINI_MODELS = [
   'gemini-3.5-flash-lite',
-  'gemini-3.8-flash',
   'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
 ] as const;

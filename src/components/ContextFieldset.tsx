@@ -4,7 +4,9 @@
  */
 
 import { MapPin, Minus, Plus, ShieldCheck } from 'lucide-react';
+import { useRef } from 'react';
 import { MOBILITY_LABELS, ROLE_LABELS, UI_COPY } from '../config/labels.js';
+import { handleRovingKeyDown } from '../lib/roving-focus.js';
 import type { MobilityMode, UserContext, UserRole } from '../types/crisis.js';
 
 interface ContextFieldsetProps {
@@ -23,19 +25,37 @@ const MOBILITIES: readonly MobilityMode[] = [
 
 function RolePillBar({ context, onUpdateContext }: ContextFieldsetProps) {
   const copy = UI_COPY[context.language];
+  const roleRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
   return (
     <div className="context-row-block">
       <span id="role-group-label" className="field-label">
         {copy.roleLabel}
       </span>
       <div className="pill-group" role="radiogroup" aria-labelledby="role-group-label">
-        {ROLES.map((role) => (
+        {ROLES.map((role, idx) => (
           <button
             key={role}
+            ref={(el) => {
+              roleRefs.current[role] = el;
+            }}
             type="button"
             role="radio"
             aria-checked={context.role === role}
+            tabIndex={context.role === role ? 0 : -1}
             className="pill-radio"
+            onKeyDown={(event) => {
+              handleRovingKeyDown({
+                event,
+                index: idx,
+                items: ROLES,
+                getKey: (item) => item,
+                refs: roleRefs.current,
+                onSelect: (nextRole) => {
+                  onUpdateContext((prev) => ({ ...prev, role: nextRole }));
+                },
+              });
+            }}
             onClick={() => {
               onUpdateContext((prev) => ({ ...prev, role }));
             }}
@@ -50,10 +70,14 @@ function RolePillBar({ context, onUpdateContext }: ContextFieldsetProps) {
 
 function PeopleStepper({
   label,
+  decreaseLabel,
+  increaseLabel,
   value,
   onChange,
 }: {
   label: string;
+  decreaseLabel: string;
+  increaseLabel: string;
   value: number;
   onChange: (next: number) => void;
 }) {
@@ -66,7 +90,7 @@ function PeopleStepper({
         <button
           type="button"
           className="stepper-btn"
-          aria-label="Decrease people affected"
+          aria-label={decreaseLabel}
           onClick={() => {
             onChange(Math.max(1, Math.min(500, value - 1)));
           }}
@@ -87,7 +111,7 @@ function PeopleStepper({
         <button
           type="button"
           className="stepper-btn"
-          aria-label="Increase people affected"
+          aria-label={increaseLabel}
           onClick={() => {
             onChange(Math.max(1, Math.min(500, value + 1)));
           }}
@@ -112,8 +136,10 @@ function MobilityAndPeopleRow({ context, onUpdateContext }: ContextFieldsetProps
           className="select-input"
           value={context.mobility}
           onChange={(event) => {
-            const mobility = event.target.value as MobilityMode;
-            onUpdateContext((prev) => ({ ...prev, mobility }));
+            const matched = MOBILITIES.find((m) => m === event.target.value);
+            if (matched) {
+              onUpdateContext((prev) => ({ ...prev, mobility: matched }));
+            }
           }}
         >
           {MOBILITIES.map((mode) => (
@@ -125,6 +151,8 @@ function MobilityAndPeopleRow({ context, onUpdateContext }: ContextFieldsetProps
       </div>
       <PeopleStepper
         label={copy.peopleLabel}
+        decreaseLabel={copy.decreasePeopleLabel}
+        increaseLabel={copy.increasePeopleLabel}
         value={context.peopleAffected}
         onChange={(peopleAffected) => {
           onUpdateContext((prev) => ({ ...prev, peopleAffected }));

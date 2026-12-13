@@ -4,6 +4,7 @@ import { useVoiceCapture } from '../../src/hooks/useVoiceCapture.js';
 
 interface MockInstance {
   onresult: ((e: unknown) => void) | null;
+  onerror: (() => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -21,6 +22,7 @@ describe('useVoiceCapture', () => {
     function MockSpeechRecognition() {
       const created: MockInstance = {
         onresult: null,
+        onerror: null,
         onend: null,
         start: vi.fn(),
         stop: vi.fn(),
@@ -50,5 +52,34 @@ describe('useVoiceCapture', () => {
       result.current.toggleRecording('F1', 'hi', onTranscript);
     });
     expect(result.current.listeningFragmentId).toBeNull();
+
+    act(() => {
+      result.current.toggleRecording('F1', 'en', onTranscript);
+      instance?.onerror?.();
+    });
+    expect(result.current.hasVoiceError).toBe(true);
+    expect(result.current.listeningFragmentId).toBeNull();
+
+    act(() => {
+      result.current.clearVoiceError();
+    });
+    expect(result.current.hasVoiceError).toBe(false);
+
+    (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition =
+      function ThrowingMic() {
+        return {
+          onresult: null,
+          onerror: null,
+          onend: null,
+          start: () => {
+            throw new Error('NotAllowedError');
+          },
+          stop: vi.fn(),
+        };
+      };
+    act(() => {
+      result.current.toggleRecording('F1', 'en', onTranscript);
+    });
+    expect(result.current.hasVoiceError).toBe(true);
   });
 });

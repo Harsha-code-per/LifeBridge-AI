@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { formatHandoffSummary } from '../../../src/features/action-bridge/handoff.js';
 import { buildActionBridge } from '../../../src/features/action-bridge/planner.js';
 import { assessCrisisDeterministically } from '../../../src/features/crisis-triage/engine.js';
 import { matchResourcesForCrisis } from '../../../src/features/resource-directory/matcher.js';
@@ -85,5 +86,49 @@ describe('buildActionBridge & resource matcher', () => {
     expect(enVolunteer.some((r) => r.contact === '1078')).toBe(true);
     expect(enVolunteer.some((r) => r.actionType === 'coordinate')).toBe(true);
     expect(knFamily.some((r) => r.actionType === 'prepare')).toBe(true);
+
+    const compactSummary = formatHandoffSummary(
+      {
+        category: 'flood',
+        priority: 'P1',
+        severityScore: 70,
+        urgencyWindowMinutes: 45,
+        situationBrief: {
+          headline: 'Flood zone alert',
+          who: '2 affected',
+          where: 'Gate 1',
+          when: 'Now',
+          summary: 'Rising water',
+          extractedFacts: [],
+          verbatimQuotes: [],
+        },
+        resources: [],
+        actionSteps: [],
+      },
+      'hi',
+    );
+    expect(compactSummary).toContain('P1');
+
+    const baseline = assessCrisisDeterministically(BASE_REQUEST);
+    const conflictBridge = buildActionBridge(BASE_REQUEST, baseline, {
+      modelUsed: 'gemini-2.5-flash',
+      cached: false,
+      insight: {
+        detectedCategory: 'road_accident',
+        severityBoost: 4,
+        headline: 'Crash alert',
+        who: '1 rider',
+        where: 'NH-48',
+        when: 'Now',
+        summary: 'Crash summary',
+        extractedTranscriptOrVisualFacts: [],
+        verbatimQuotes: [],
+        missingQuestions: [],
+        contradictions: ['Witness reports differ'],
+        enrichedSteps: [],
+      },
+    });
+    expect(conflictBridge.contradictions).toEqual(['Witness reports differ']);
+    expect(conflictBridge.actionSteps.length).toBeGreaterThan(0);
   });
 });

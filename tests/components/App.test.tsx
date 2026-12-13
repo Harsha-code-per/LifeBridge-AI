@@ -65,7 +65,7 @@ describe('App full user triage flow', () => {
           missingFacts: [
             { id: 'g1', question: 'Is main breaker off?', whyItMatters: 'Prevents spark.' },
           ],
-          contradictions: [],
+          contradictions: ['Conflicting injury count reported'],
           actionSteps: [
             {
               id: 's1',
@@ -121,6 +121,8 @@ describe('App full user triage flow', () => {
 
     await user.click(screen.getByRole('tab', { name: /Gaps & Citations/i }));
     expect(screen.getByText(/Is main breaker off\?/i)).toBeInTheDocument();
+    expect(screen.getByText(/Conflicting injury count reported/i)).toBeInTheDocument();
+    expect(screen.getByText(/Verified Signal Citations/i)).toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: /Share Handoff/i }));
     vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
@@ -156,5 +158,92 @@ describe('App full user triage flow', () => {
     await waitFor(() => {
       expect(screen.getByText(/Offline safety rules applied/i)).toBeInTheDocument();
     });
+  });
+
+  it('maintains unique monotonic fragment IDs, supports roving tab focus, and handles clipboard errors', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Offline test'));
+    render(<App />);
+
+    const tabF1 = screen.getByRole('tab', { name: /F1/i });
+    tabF1.focus();
+    await user.keyboard('{ArrowRight}');
+    const tabF2 = screen.getByRole('tab', { name: /F2/i });
+    expect(tabF2).toHaveFocus();
+
+    await user.keyboard('{ArrowLeft}');
+    expect(tabF1).toHaveFocus();
+    await user.keyboard('{End}');
+    expect(tabF2).toHaveFocus();
+    await user.keyboard('{Home}');
+    expect(tabF1).toHaveFocus();
+    await user.keyboard('a');
+    await user.click(screen.getByRole('button', { name: 'Remove F1' }));
+    await user.click(screen.getByRole('button', { name: /Add Signal/i }));
+    expect(screen.getByRole('tab', { name: /F3/i })).toBeInTheDocument();
+
+    const bystanderRadio = screen.getByRole('radio', { name: 'Bystander' });
+    bystanderRadio.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Family' })).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: 'Decrease people affected' }));
+
+    const textKindRadio = screen.getByRole('radio', { name: 'Text' });
+    textKindRadio.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByRole('radio', { name: 'Voice' })).toHaveFocus();
+
+    await user.click(screen.getByRole('tab', { name: /Share Handoff/i }));
+    await user.keyboard('{Home}');
+    expect(screen.getByRole('tab', { name: /Actions & Helplines/i })).toHaveFocus();
+    await user.click(screen.getByRole('tab', { name: /Share Handoff/i }));
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('Permission denied'));
+    await user.click(screen.getByRole('button', { name: /Copy Dispatch Card/i }));
+    expect(await screen.findByText(/Clipboard unavailable/i)).toBeInTheDocument();
+
+    const photoInput = document.querySelector<HTMLInputElement>('input[accept^="image/"]');
+    expect(photoInput).not.toBeNull();
+    if (!photoInput) throw new Error('Missing photo input');
+    const badPhoto = new File(['bad'], 'broken.jpg', { type: 'image/jpeg' });
+    Object.defineProperty(URL, 'createObjectURL', {
+      value: vi.fn(() => 'blob:fail-ui'),
+      configurable: true,
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', { value: vi.fn(), configurable: true });
+    class FailingImg {
+      onerror: (() => void) | null = null;
+      set src(_v: string) {
+        queueMicrotask(() => {
+          this.onerror?.();
+        });
+      }
+    }
+    vi.stubGlobal('Image', FailingImg);
+    Object.defineProperty(photoInput, 'files', { value: [badPhoto], configurable: true });
+    photoInput.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(await screen.findByText(/Could not decode attached image/i)).toBeInTheDocument();
+
+    const audioInput = document.querySelector<HTMLInputElement>('input[accept^="audio/"]');
+    expect(audioInput).not.toBeNull();
+    if (!audioInput) throw new Error('Missing audio input');
+    const badAudio = {
+      name: 'bad.bin',
+      type: 'application/octet-stream',
+      arrayBuffer: () => Promise.resolve(new ArrayBuffer(2)),
+    } as unknown as File;
+    Object.defineProperty(audioInput, 'files', { value: [badAudio], configurable: true });
+    audioInput.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(await screen.findByText(/Unsupported audio format/i)).toBeInTheDocument();
+
+    const mockAudio = {
+      name: 'note.mp3',
+      type: 'audio/mp3',
+      arrayBuffer: () => Promise.resolve(new Uint8Array([72, 105]).buffer),
+    } as unknown as File;
+    Object.defineProperty(audioInput, 'files', { value: [mockAudio], configurable: true });
+    audioInput.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(await screen.findByText(/audio clip attached for Gemini analysis/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Remove media/i }));
+    expect(screen.queryByText(/audio clip attached for Gemini analysis/i)).not.toBeInTheDocument();
   });
 });

@@ -34,7 +34,7 @@ export function FindingsSection({ result, language }: FindingsSectionProps) {
     <>
       {result.situationBrief.verbatimQuotes.length > 0 && (
         <div className="section-block">
-          <h4 className="section-title">Verified Signal Citations</h4>
+          <h4 className="section-title">{copy.citationsHeading}</h4>
           <ul className="gap-list">
             {result.situationBrief.verbatimQuotes.map((item) => (
               <li key={`${item.fragmentId}-${item.quote}`} className="gap-card">

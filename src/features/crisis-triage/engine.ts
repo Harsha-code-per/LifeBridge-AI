@@ -17,7 +17,6 @@ import {
 } from '../../config/limits.js';
 import type {
   ActionStep,
-  CrisisCategory,
   CrisisFragment,
   DeterministicAssessment,
   PriorityLevel,
@@ -26,9 +25,10 @@ import type {
   UserContext,
 } from '../../types/crisis.js';
 import {
-  LOCATION_PATTERNS,
   detectContradictions,
   detectMissingFacts,
+  extractLocation,
+  extractTime,
   formatAffectedWho,
 } from './detectors.js';
 import { getCrisisStrategy, listCrisisStrategies } from './strategies/registry.js';
@@ -40,9 +40,6 @@ interface StrategyScore {
   matches: string[];
 }
 
-const TIME_PATTERN =
-  /\b(\d{1,2}:\d{2}\s*(?:am|pm|ist)?|\d+\s*(?:min|mins|minutes|hr|hrs|hours)\s*ago|just now|today|tonight|morning|evening)\b/i;
-
 function combineFragmentText(fragments: readonly CrisisFragment[], locationHint: string): string {
   const parts = fragments
     .map((fragment) => fragment.text?.trim() ?? '')
@@ -53,11 +50,25 @@ function combineFragmentText(fragments: readonly CrisisFragment[], locationHint:
   return parts.join(' \n ');
 }
 
+const SHORT_WORD_MAX = 4;
+
+function hasSignalKeyword(normalizedText: string, keyword: string): boolean {
+  if (/[^a-z0-9\s-]/.test(keyword)) return normalizedText.includes(keyword);
+  const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const boundary = keyword.length <= SHORT_WORD_MAX || keyword.includes(' ') ? '\\b' : '';
+  return new RegExp(`\\b${escaped}${boundary}`, 'i').test(normalizedText);
+}
+
 function scoreStrategy(strategy: CrisisStrategy, normalizedText: string): StrategyScore {
-  const matches = strategy.keywords.filter((kw) => normalizedText.includes(kw));
-  const escalationHits = strategy.escalationKeywords.filter((kw) => normalizedText.includes(kw));
-  const score = matches.length * 10 + escalationHits.length * 12;
-  return { strategy, score, matches: [...new Set([...matches, ...escalationHits])] };
+  const matches = strategy.keywords.filter((kw) => hasSignalKeyword(normalizedText, kw));
+  const escalationHits = strategy.escalationKeywords.filter((kw) =>
+    hasSignalKeyword(normalizedText, kw),
+  );
+  return {
+    strategy,
+    score: matches.length * 10 + escalationHits.length * 12,
+    matches: [...new Set([...matches, ...escalationHits])],
+  };
 }
 
 function selectBestStrategy(normalizedText: string): StrategyScore {
@@ -101,7 +112,7 @@ function computeSeverityScore(
   context: UserContext,
 ): number {
   const escalationHits = strategy.escalationKeywords.filter((kw) =>
-    normalizedText.includes(kw),
+    hasSignalKeyword(normalizedText, kw),
   ).length;
   const peopleBonus = context.peopleAffected >= 5 ? 10 : context.peopleAffected > 1 ? 5 : 0;
   const vulnerableBonus = context.vulnerablePresent ? 10 : 0;
@@ -115,44 +126,13 @@ function computeSeverityScore(
   return Math.max(10, Math.min(MAX_SEVERITY_SCORE, rawScore));
 }
 
-function extractLocation(
-  combinedText: string,
-  locationHint: string,
-  language: SupportedLanguage,
-): string {
-  if (locationHint.trim().length > 0) {
-    return locationHint.trim();
-  }
-  for (const pattern of LOCATION_PATTERNS) {
-    const candidate = pattern.exec(combinedText)?.[1]?.trim();
-    if (candidate) {
-      return candidate;
-    }
-  }
-  const unknownLabels: Record<SupportedLanguage, string> = {
-    en: 'Location unclear — confirm landmark',
-    hi: 'स्थान अस्पष्ट — सटीक लैंडमार्क पूछें',
-    kn: 'ಸ್ಥಳ ಸ್ಪಷ್ಟವಾಗಿಲ್ಲ — ನಿಖರ ಗುರುತು ದೃಢಪಡಿಸಿ',
-  };
-  return unknownLabels[language];
-}
-
-function extractTime(fragments: readonly CrisisFragment[], combinedText: string): string {
-  const match = TIME_PATTERN.exec(combinedText);
-  if (match?.[1]) {
-    return match[1];
-  }
-  const timestamped = fragments.find((fragment) => Boolean(fragment.capturedAt));
-  return timestamped?.capturedAt ?? 'Ongoing / just reported';
-}
-
 function buildBaseSteps(strategy: CrisisStrategy, language: SupportedLanguage): ActionStep[] {
-  return strategy.steps.map((step) => ({
-    id: step.id,
-    horizon: step.horizon,
-    title: step.title[language],
-    instruction: step.instruction[language],
-    reason: step.reason[language],
+  return strategy.steps.map((s) => ({
+    id: s.id,
+    horizon: s.horizon,
+    title: s.title[language],
+    instruction: s.instruction[language],
+    reason: s.reason[language],
     sourceTag: 'rules',
   }));
 }
@@ -185,20 +165,18 @@ export function assessCrisisDeterministically(request: TriageRequest): Determini
   const combinedText = combineFragmentText(request.fragments, request.context.locationHint);
   const normalizedText = combinedText.toLowerCase();
   const { strategy, score, matches } = selectBestStrategy(normalizedText);
-  const category: CrisisCategory = strategy.category;
   const baseSeverityScore = computeSeverityScore(strategy, normalizedText, request.context);
   const priority = scoreToPriority(baseSeverityScore);
   const language = request.context.language;
-
   return {
-    category,
+    category: strategy.category,
     categoryConfidence: Math.min(100, 40 + score),
     baseSeverityScore,
     priority,
     urgencyWindowMinutes: priorityToUrgencyMinutes(priority),
     extractedWho: formatAffectedWho(request.context),
     extractedWhere: extractLocation(combinedText, request.context.locationHint, language),
-    extractedWhen: extractTime(request.fragments, combinedText),
+    extractedWhen: extractTime(request.fragments, combinedText, language),
     headline: strategy.defaultHeadline[language],
     summary: buildDistinctSummary({
       fragmentCount: request.fragments.length,
@@ -212,7 +190,7 @@ export function assessCrisisDeterministically(request: TriageRequest): Determini
       locationHint: request.context.locationHint,
       language,
     }),
-    contradictions: detectContradictions(request.fragments),
+    contradictions: detectContradictions(request.fragments, language),
     baseSteps: buildBaseSteps(strategy, language),
     matchedSignals: matches,
   };

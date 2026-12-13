@@ -22,10 +22,11 @@
   --focus-ring: #1d4ed8;
 
   --font-display:
-    'Space Grotesk Variable', 'Plus Jakarta Sans Variable', 'Noto Sans Devanagari', system-ui,
-    sans-serif;
+    'Space Grotesk Variable', 'Plus Jakarta Sans Variable', 'Noto Sans Devanagari',
+    'Noto Sans Kannada', system-ui, sans-serif;
   --font-body:
-    'Plus Jakarta Sans Variable', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+    'Plus Jakarta Sans Variable', 'Noto Sans Devanagari', 'Noto Sans Kannada', system-ui,
+    -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, monospace;
 
   --ease-snap: cubic-bezier(0.22, 1, 0.36, 1);

@@ -66,6 +66,22 @@ interface UiCopy {
   tabHandoff: string;
   vulnerableShort: string;
   noGapsMessage: string;
+  languageSelectorLabel: string;
+  decreasePeopleLabel: string;
+  increasePeopleLabel: string;
+  signalTypeGroupLabel: string;
+  reportTextLabel: string;
+  attachAudio: string;
+  removeAttachment: string;
+  audioReadyLabel: string;
+  photoReadyLabel: string;
+  photoAltPrefix: string;
+  citationsHeading: string;
+  railLocking: string;
+  railLocked: string;
+  meterUnitLabel: string;
+  copyFailed: string;
+  voiceError: string;
 }
 
 export const UI_COPY: Record<SupportedLanguage, UiCopy> = {
@@ -139,6 +155,22 @@ export const UI_COPY: Record<SupportedLanguage, UiCopy> = {
     tabHandoff: 'Share Handoff',
     vulnerableShort: 'Child / Elder / Injured present',
     noGapsMessage: 'All critical triage fields are present across the fused signals.',
+    languageSelectorLabel: 'Language selector',
+    decreasePeopleLabel: 'Decrease people affected',
+    increasePeopleLabel: 'Increase people affected',
+    signalTypeGroupLabel: 'signal type',
+    reportTextLabel: 'report text',
+    attachAudio: 'Attach Audio',
+    removeAttachment: 'Remove media',
+    audioReadyLabel: 'audio clip attached for Gemini analysis',
+    photoReadyLabel: 'photo ready for Gemini vision',
+    photoAltPrefix: 'Attached scene evidence for',
+    citationsHeading: 'Verified Signal Citations',
+    railLocking: 'Fusing crisis fragments into structured Action Bridge',
+    railLocked: 'Signal lock active',
+    meterUnitLabel: 'out of 100',
+    copyFailed: 'Clipboard unavailable — use Download .txt instead.',
+    voiceError: 'Microphone access denied or audio failed — type or attach audio.',
   },
   hi: {
     skipLink: 'ट्राइएज कार्यक्षेत्र पर जाएं',
@@ -210,6 +242,22 @@ export const UI_COPY: Record<SupportedLanguage, UiCopy> = {
     tabHandoff: 'साझा कार्ड',
     vulnerableShort: 'बच्चे / बुजुर्ग / गंभीर घायल शामिल',
     noGapsMessage: 'सभी मुख्य आपातकालीन तथ्य इन संकेतों में मौजूद हैं।',
+    languageSelectorLabel: 'भाषा चुनें',
+    decreasePeopleLabel: 'प्रभावित लोगों की संख्या घटाएं',
+    increasePeopleLabel: 'प्रभावित लोगों की संख्या बढ़ाएं',
+    signalTypeGroupLabel: 'संकेत प्रकार',
+    reportTextLabel: 'रिपोर्ट विवरण',
+    attachAudio: 'ऑडियो जोड़ें',
+    removeAttachment: 'मीडिया हटाएं',
+    audioReadyLabel: 'ऑडियो क्लिप जेमिनी विश्लेषण के लिए तैयार है',
+    photoReadyLabel: 'फोटो जेमिनी विश्लेषण के लिए तैयार है',
+    photoAltPrefix: 'संलग्न घटना फोटो',
+    citationsHeading: 'सत्यापित संदेश प्रमाण',
+    railLocking: 'संकट संकेतों को कार्य योजना में जोड़ा जा रहा है',
+    railLocked: 'सिग्नल लॉक सक्रिय',
+    meterUnitLabel: '100 में से',
+    copyFailed: 'क्लिपबोर्ड अनुपलब्ध — .txt डाउनलोड का उपयोग करें।',
+    voiceError: 'माइक अनुमति अस्वीकृत या ऑडियो विफल — लिखें या ऑडियो जोड़ें।',
   },
   kn: {
     skipLink: 'ತುರ್ತು ಕಾರ್ಯಕ್ಷೇತ್ರಕ್ಕೆ ತೆರಳಿ',
@@ -281,6 +329,22 @@ export const UI_COPY: Record<SupportedLanguage, UiCopy> = {
     tabHandoff: 'ಹಂಚಿಕೆ ಕಾರ್ಡ್',
     vulnerableShort: 'ಮಕ್ಕಳು / ವೃದ್ಧರು / ಗಾಯಾಳುಗಳಿದ್ದಾರೆ',
     noGapsMessage: 'ಎಲ್ಲಾ ಪ್ರಮುಖ ತುರ್ತು ವಿವರಗಳು ಈ ಸಂಕೇತಗಳಲ್ಲಿವೆ.',
+    languageSelectorLabel: 'ಭಾಷೆ ಆಯ್ಕೆ',
+    decreasePeopleLabel: 'ಪ್ರಭಾವಿತರ ಸಂಖ್ಯೆ ಕಡಿಮೆ ಮಾಡಿ',
+    increasePeopleLabel: 'ಪ್ರಭಾವಿತರ ಸಂಖ್ಯೆ ಹೆಚ್ಚಿಸಿ',
+    signalTypeGroupLabel: 'ಸಂಕೇತ ವಿಧ',
+    reportTextLabel: 'ವರದಿ ಪಠ್ಯ',
+    attachAudio: 'ಆಡಿಯೋ ಲಗತ್ತಿಸಿ',
+    removeAttachment: 'ಮಾಧ್ಯಮ ತೆಗೆಯಿರಿ',
+    audioReadyLabel: 'ಜೆಮಿನಿ ವಿಶ್ಲೇಷಣೆಗೆ ಆಡಿಯೋ ಸಿದ್ಧವಾಗಿದೆ',
+    photoReadyLabel: 'ಜೆಮಿನಿ ದೃಶ್ಯ ವಿಶ್ಲೇಷಣೆಗೆ ಫೋಟೋ ಸಿದ್ಧವಾಗಿದೆ',
+    photoAltPrefix: 'ಲಗತ್ತಿಸಿದ ಘಟನೆಯ ಫೋಟೋ',
+    citationsHeading: 'ಪರಿಶೀಲಿಸಿದ ಸಂಕೇತ ಉಲ್ಲೇಖಗಳು',
+    railLocking: 'ತುರ್ತು ತುಣುಕುಗಳನ್ನು ಕ್ರಿಯಾ ಸೇತುವೆಗೆ ಜೋಡಿಸಲಾಗುತ್ತಿದೆ',
+    railLocked: 'ಸಿಗ್ನಲ್ ಲಾಕ್ ಸಕ್ರಿಯವಾಗಿದೆ',
+    meterUnitLabel: '100 ರಲ್ಲಿ',
+    copyFailed: 'ಕ್ಲಿಪ್‌ಬೋರ್ಡ್ ಲಭ್ಯವಿಲ್ಲ — .txt ಡೌನ್‌ಲೋಡ್ ಬಳಸಿ.',
+    voiceError: 'ಮೈಕ್ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ — ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಆಡಿಯೋ ಲಗತ್ತಿಸಿ.',
   },
 };
 

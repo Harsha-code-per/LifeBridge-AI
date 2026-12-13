@@ -54,6 +54,8 @@ export const languageSchema = z.enum(['en', 'hi', 'kn']);
 export const priorityLevelSchema = z.enum(['P0', 'P1', 'P2', 'P3']);
 export const actionHorizonSchema = z.enum(['now', 'next_15m', 'follow_up']);
 
+const BASE64_PATTERN = /^[A-Za-z0-9+/=\s]+$/;
+
 function hasValidAttachmentContent(fragment: {
   text?: string | undefined;
   mediaBase64?: string | undefined;
@@ -65,15 +67,17 @@ function hasValidAttachmentContent(fragment: {
   );
 }
 
-function isAudioOversized(
+function exceedsMediaLimit(
   mediaMimeType: string | undefined,
   mediaBase64: string | undefined,
 ): boolean {
-  return Boolean(
-    mediaMimeType?.startsWith('audio/') &&
-    mediaBase64 &&
-    mediaBase64.length > MAX_AUDIO_BASE64_LENGTH,
-  );
+  if (!mediaBase64) {
+    return false;
+  }
+  const limit = mediaMimeType?.startsWith('audio/')
+    ? MAX_AUDIO_BASE64_LENGTH
+    : MAX_IMAGE_BASE64_LENGTH;
+  return mediaBase64.length > limit;
 }
 
 function validateFragmentMedia(
@@ -96,17 +100,25 @@ function validateFragmentMedia(
       message: 'Media MIME type is required when mediaBase64 is provided.',
     });
   }
-  if (isAudioOversized(fragment.mediaMimeType, fragment.mediaBase64)) {
-    ctx.addIssue({ code: 'custom', message: 'Audio payload exceeds maximum allowed size.' });
+  if (exceedsMediaLimit(fragment.mediaMimeType, fragment.mediaBase64)) {
+    ctx.addIssue({ code: 'custom', message: 'Media attachment exceeds maximum allowed size.' });
   }
 }
 
 export const crisisFragmentSchema = z
   .object({
-    id: z.string().trim().min(1).max(24),
+    id: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9_-]{1,24}$/, 'Fragment ID must be alphanumeric.'),
     kind: fragmentKindSchema,
     text: z.string().trim().max(MAX_FRAGMENT_TEXT_LENGTH).optional(),
-    mediaBase64: z.string().trim().max(MAX_IMAGE_BASE64_LENGTH).optional(),
+    mediaBase64: z
+      .string()
+      .trim()
+      .max(MAX_IMAGE_BASE64_LENGTH)
+      .regex(BASE64_PATTERN, 'Media attachment must use valid base64 encoding.')
+      .optional(),
     mediaMimeType: allowedMediaMimeSchema.optional(),
     capturedAt: z.string().trim().max(40).optional(),
   })

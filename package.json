@@ -26,6 +26,7 @@
     "@fontsource-variable/plus-jakarta-sans": "^5.2.5",
     "@fontsource-variable/space-grotesk": "^5.2.5",
     "@fontsource/noto-sans-devanagari": "^5.2.5",
+    "@fontsource/noto-sans-kannada": "^5.3.1",
     "@google/genai": "^1.0.0",
     "@hono/node-server": "^2.1.11",
     "@hono/vercel": "^1.0.1",

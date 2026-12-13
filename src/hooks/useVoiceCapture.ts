@@ -4,6 +4,7 @@
  */
 
 import { useCallback, useRef, useState } from 'react';
+import { logger } from '../lib/logger.js';
 import type { SupportedLanguage } from '../types/crisis.js';
 
 interface SpeechRecognitionAlternativeLike {
@@ -64,6 +65,7 @@ function startSpeechSession(options: {
   Ctor: SpeechRecognitionCtor;
   language: SupportedLanguage;
   onTranscript: (text: string) => void;
+  onError: () => void;
   onStop: () => void;
 }): SpeechRecognitionLike {
   const recognition = new options.Ctor();
@@ -76,7 +78,10 @@ function startSpeechSession(options: {
       options.onTranscript(text);
     }
   };
-  recognition.onerror = options.onStop;
+  recognition.onerror = () => {
+    options.onError();
+    options.onStop();
+  };
   recognition.onend = options.onStop;
   recognition.start();
   return recognition;
@@ -85,6 +90,8 @@ function startSpeechSession(options: {
 export interface VoiceCaptureState {
   supported: boolean;
   listeningFragmentId: string | null;
+  hasVoiceError: boolean;
+  clearVoiceError: () => void;
   toggleRecording: (
     fragmentId: string,
     language: SupportedLanguage,
@@ -92,9 +99,40 @@ export interface VoiceCaptureState {
   ) => void;
 }
 
+function attemptStartRecognition(options: {
+  fragmentId: string;
+  language: SupportedLanguage;
+  onTranscript: (text: string) => void;
+  setListening: (id: string | null) => void;
+  setError: (val: boolean) => void;
+}): SpeechRecognitionLike | null {
+  const Ctor = getSpeechConstructor();
+  if (!Ctor) return null;
+  options.setListening(options.fragmentId);
+  try {
+    return startSpeechSession({
+      Ctor,
+      language: options.language,
+      onTranscript: options.onTranscript,
+      onError: () => {
+        options.setError(true);
+      },
+      onStop: () => {
+        options.setListening(null);
+      },
+    });
+  } catch (error) {
+    logger.warn('Speech recognition startup failed', { error: String(error) });
+    options.setError(true);
+    options.setListening(null);
+    return null;
+  }
+}
+
 /** Provides one-tap live voice dictation into any crisis fragment card. */
 export function useVoiceCapture(): VoiceCaptureState {
   const [listeningFragmentId, setListeningFragmentId] = useState<string | null>(null);
+  const [hasVoiceError, setHasVoiceError] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const supported = getSpeechConstructor() !== null;
 
@@ -104,6 +142,10 @@ export function useVoiceCapture(): VoiceCaptureState {
     setListeningFragmentId(null);
   }, []);
 
+  const clearVoiceError = useCallback(() => {
+    setHasVoiceError(false);
+  }, []);
+
   const toggleRecording = useCallback(
     (fragmentId: string, language: SupportedLanguage, onTranscript: (text: string) => void) => {
       if (listeningFragmentId === fragmentId) {
@@ -111,22 +153,17 @@ export function useVoiceCapture(): VoiceCaptureState {
         return;
       }
       stop();
-      const Ctor = getSpeechConstructor();
-      if (!Ctor) {
-        return;
-      }
-      setListeningFragmentId(fragmentId);
-      recognitionRef.current = startSpeechSession({
-        Ctor,
+      setHasVoiceError(false);
+      recognitionRef.current = attemptStartRecognition({
+        fragmentId,
         language,
         onTranscript,
-        onStop: () => {
-          setListeningFragmentId(null);
-        },
+        setListening: setListeningFragmentId,
+        setError: setHasVoiceError,
       });
     },
     [listeningFragmentId, stop],
   );
 
-  return { supported, listeningFragmentId, toggleRecording };
+  return { supported, listeningFragmentId, hasVoiceError, clearVoiceError, toggleRecording };
 }

@@ -9,6 +9,7 @@ import { CRISIS_PRESETS, type CrisisPreset } from '../config/presets.js';
 import { triageRequestSchema } from '../features/crisis-triage/schemas.js';
 import {
   type ClientFragment,
+  type ClientFragmentPatch,
   type ValidationIssue,
   executeTriageSubmit,
   runLocalTriageFallback,
@@ -21,7 +22,7 @@ import type {
   UserContext,
 } from '../types/crisis.js';
 
-export type { ClientFragment, ValidationIssue };
+export type { ClientFragment, ClientFragmentPatch, ValidationIssue };
 
 const DEFAULT_PRESET = CRISIS_PRESETS[0];
 
@@ -47,6 +48,42 @@ function buildDefaultResult(): ActionBridgeResult | null {
     : null;
 }
 
+function getNextFragmentId(existing: readonly ClientFragment[]): string {
+  const highestIndex = existing.reduce((max, item) => {
+    const numericSuffix = Number.parseInt(item.id.replace(/\D+/g, ''), 10);
+    return Number.isFinite(numericSuffix) && numericSuffix > max ? numericSuffix : max;
+  }, 0);
+  return `F${String(highestIndex + 1)}`;
+}
+
+function mergeFragmentPatch(item: ClientFragment, patch: ClientFragmentPatch): ClientFragment {
+  const next: ClientFragment = { ...item, ...patch };
+  if (patch.mediaBase64 === undefined && 'mediaBase64' in patch) delete next.mediaBase64;
+  if (patch.mediaMimeType === undefined && 'mediaMimeType' in patch) delete next.mediaMimeType;
+  if (patch.previewUrl === undefined && 'previewUrl' in patch) delete next.previewUrl;
+  return next;
+}
+
+function appendBlankFragment(
+  prev: readonly ClientFragment[],
+  setActive: (id: string) => void,
+): ClientFragment[] {
+  if (prev.length >= MAX_FRAGMENTS) return [...prev];
+  const nextId = getNextFragmentId(prev);
+  setActive(nextId);
+  return [...prev, { id: nextId, kind: 'unstructured_report', text: '' }];
+}
+
+function dropFragment(
+  prev: readonly ClientFragment[],
+  id: string,
+  setActive: (updater: (curr: string) => string) => void,
+): ClientFragment[] {
+  const remaining = prev.length <= 1 ? [...prev] : prev.filter((item) => item.id !== id);
+  setActive((curr) => (curr === id ? (remaining[0]?.id ?? 'F1') : curr));
+  return remaining;
+}
+
 function useFragmentDock() {
   const [fragments, setFragments] = useState<ClientFragment[]>(() =>
     DEFAULT_PRESET ? DEFAULT_PRESET.fragments.map((f) => ({ ...f })) : [],
@@ -55,22 +92,15 @@ function useFragmentDock() {
     DEFAULT_PRESET?.fragments[0]?.id ?? 'F1',
   );
   const addFragment = useCallback(() => {
-    setFragments((prev) => {
-      if (prev.length >= MAX_FRAGMENTS) return prev;
-      const nextId = `F${String(prev.length + 1)}`;
-      setActiveFragmentId(nextId);
-      return [...prev, { id: nextId, kind: 'unstructured_report', text: '' }];
-    });
+    setFragments((prev) => appendBlankFragment(prev, setActiveFragmentId));
   }, []);
   const removeFragment = useCallback((id: string) => {
-    setFragments((prev) => {
-      const remaining = prev.length <= 1 ? prev : prev.filter((item) => item.id !== id);
-      setActiveFragmentId((curr) => (curr === id ? (remaining[0]?.id ?? 'F1') : curr));
-      return remaining;
-    });
+    setFragments((prev) => dropFragment(prev, id, setActiveFragmentId));
   }, []);
-  const updateFragment = useCallback((id: string, patch: Partial<ClientFragment>) => {
-    setFragments((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)));
+  const updateFragment = useCallback((id: string, patch: ClientFragmentPatch) => {
+    setFragments((prev) =>
+      prev.map((item) => (item.id === id ? mergeFragmentPatch(item, patch) : item)),
+    );
   }, []);
   return {
     fragments,
@@ -127,14 +157,33 @@ function applyLanguageSnapshot(
   language: SupportedLanguage,
   fragments: readonly ClientFragment[],
   state: ReturnType<typeof useTriageOutcomeState>,
-): void {
+): UserContext | null {
   const next = { ...state.context, language };
   state.setContext(next);
   const ok = triageRequestSchema.safeParse({
     fragments: stripClientPreviews(fragments),
     context: next,
   });
-  if (ok.success) state.setResult(runLocalTriageFallback(ok.data));
+  if (!ok.success) {
+    return null;
+  }
+  state.setResult(runLocalTriageFallback(ok.data));
+  return next;
+}
+
+function dispatchSubmit(options: {
+  seqRef: { current: number };
+  state: ReturnType<typeof useTriageOutcomeState>;
+  fragments: readonly ClientFragment[];
+  context?: UserContext;
+}): Promise<boolean> {
+  const mySeq = ++options.seqRef.current;
+  return executeTriageSubmit({
+    ...options.state,
+    fragments: options.fragments,
+    context: options.context ?? options.state.context,
+    isStale: () => options.seqRef.current !== mySeq,
+  });
 }
 
 /** Manages crisis fragments, Signal Dock focus, context switching, and /api/triage requests. */
@@ -146,12 +195,11 @@ export function useCrisisTriage() {
   const applyPreset = useCallback(
     (preset: CrisisPreset) => {
       const snap = applyPresetSnapshot(preset, list, state);
-      const mySeq = ++seqRef.current;
-      void executeTriageSubmit({
-        ...state,
+      void dispatchSubmit({
+        seqRef,
+        state,
         fragments: snap.nextFragments,
         context: snap.nextContext,
-        isStale: () => seqRef.current !== mySeq,
       });
     },
     [list, state],
@@ -159,20 +207,17 @@ export function useCrisisTriage() {
 
   const setLanguage = useCallback(
     (language: SupportedLanguage) => {
-      seqRef.current += 1;
-      applyLanguageSnapshot(language, list.fragments, state);
+      const nextContext = applyLanguageSnapshot(language, list.fragments, state);
+      if (nextContext)
+        void dispatchSubmit({ seqRef, state, fragments: list.fragments, context: nextContext });
     },
     [list.fragments, state],
   );
 
-  const submitTriage = useCallback(() => {
-    const mySeq = ++seqRef.current;
-    return executeTriageSubmit({
-      ...state,
-      fragments: list.fragments,
-      isStale: () => seqRef.current !== mySeq,
-    });
-  }, [list.fragments, state]);
+  const submitTriage = useCallback(
+    () => dispatchSubmit({ seqRef, state, fragments: list.fragments }),
+    [list.fragments, state],
+  );
 
   return { ...list, ...state, applyPreset, setLanguage, submitTriage };
 }

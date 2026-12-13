@@ -46,6 +46,12 @@ function verifyQuotesAgainstFragments(
     .slice(0, 4);
 }
 
+const HORIZON_ORDER: Record<ActionStep['horizon'], number> = {
+  now: 0,
+  next_15m: 1,
+  follow_up: 2,
+};
+
 function mergeActionSteps(
   baselineSteps: readonly ActionStep[],
   aiSteps: readonly Omit<ActionStep, 'id' | 'sourceTag'>[] | undefined,
@@ -62,7 +68,8 @@ function mergeActionSteps(
     sourceTag: 'gemini',
   }));
   const firstRuleStep = baselineSteps[0];
-  return firstRuleStep ? [firstRuleStep, ...normalizedAiSteps] : normalizedAiSteps;
+  const combined = firstRuleStep ? [firstRuleStep, ...normalizedAiSteps] : normalizedAiSteps;
+  return combined.sort((a, b) => HORIZON_ORDER[a.horizon] - HORIZON_ORDER[b.horizon]);
 }
 
 function mergeMissingFacts(
@@ -188,7 +195,7 @@ export function buildActionBridge(
     }),
     missingFacts,
     contradictions: resolveContradictions(insight, baseline),
-    handoffSummary: formatHandoffSummary(partial),
+    handoffSummary: formatHandoffSummary(partial, request.context.language),
     provenance: buildProvenance(fusion, request.fragments.length),
   };
 }

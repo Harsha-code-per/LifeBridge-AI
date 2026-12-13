@@ -34,7 +34,7 @@ export function Header({ language, onSelectLanguage }: HeaderProps) {
 
         <div className="header-controls">
           <span className="privacy-pill">{copy.privacyBadge}</span>
-          <div className="lang-group" role="group" aria-label="Language selector">
+          <div className="lang-group" role="group" aria-label={copy.languageSelectorLabel}>
             {LANGUAGE_OPTIONS.map((option) => (
               <button
                 key={option.code}

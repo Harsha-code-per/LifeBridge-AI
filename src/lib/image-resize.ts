@@ -4,12 +4,31 @@
  * Protects privacy (strips GPS EXIF tags) and keeps payloads compact for free-tier serverless limits.
  */
 
-import { IMAGE_JPEG_QUALITY, IMAGE_MAX_DIMENSION } from '../config/limits.js';
+import {
+  IMAGE_JPEG_QUALITY,
+  IMAGE_MAX_DIMENSION,
+  MAX_AUDIO_BASE64_LENGTH,
+} from '../config/limits.js';
+
+type SupportedAudioMime = 'audio/webm' | 'audio/mp3' | 'audio/mpeg' | 'audio/wav' | 'audio/ogg';
+
+const ALLOWED_AUDIO_MIMES: readonly SupportedAudioMime[] = [
+  'audio/webm',
+  'audio/mp3',
+  'audio/mpeg',
+  'audio/wav',
+  'audio/ogg',
+];
 
 interface EncodedImage {
   mediaBase64: string;
   mediaMimeType: 'image/jpeg';
   previewUrl: string;
+}
+
+interface EncodedAudio {
+  mediaBase64: string;
+  mediaMimeType: SupportedAudioMime;
 }
 
 function loadImageElement(objectUrl: string): Promise<HTMLImageElement> {
@@ -51,4 +70,29 @@ export async function compressImageToBase64(file: File): Promise<EncodedImage> {
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
+}
+
+function normalizeAudioMime(rawType: string): SupportedAudioMime {
+  const baseMime = rawType.split(';')[0]?.trim().toLowerCase() ?? '';
+  const match = ALLOWED_AUDIO_MIMES.find((mime) => mime === baseMime);
+  if (!match) {
+    throw new Error('Unsupported audio format. Use MP3, WAV, OGG, or WebM.');
+  }
+  return match;
+}
+
+/** Encodes a short voice clip into raw base64 validated against MAX_AUDIO_BASE64_LENGTH. */
+export async function encodeAudioFileToBase64(file: File): Promise<EncodedAudio> {
+  const mediaMimeType = normalizeAudioMime(file.type);
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (const byte of bytes) {
+    binary += String.fromCharCode(byte);
+  }
+  const mediaBase64 = btoa(binary);
+  if (mediaBase64.length > MAX_AUDIO_BASE64_LENGTH) {
+    throw new Error('Audio clip exceeds 525 KB upload limit — please upload a shorter clip.');
+  }
+  return { mediaBase64, mediaMimeType };
 }

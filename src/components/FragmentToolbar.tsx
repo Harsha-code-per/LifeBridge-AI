@@ -4,7 +4,9 @@
  */
 
 import { Camera, FileText, MessageSquare, Mic, Trash2 } from 'lucide-react';
+import { useRef } from 'react';
 import { FRAGMENT_KIND_LABELS, UI_COPY } from '../config/labels.js';
+import { handleRovingKeyDown } from '../lib/roving-focus.js';
 import type { FragmentKind, SupportedLanguage } from '../types/crisis.js';
 
 interface FragmentToolbarProps {
@@ -23,6 +25,39 @@ const FRAGMENT_OPTIONS: readonly { kind: FragmentKind; icon: typeof MessageSquar
   { kind: 'unstructured_report', icon: FileText },
 ];
 
+function KindRadioOption({
+  option,
+  selected,
+  label,
+  buttonRef,
+  onSelect,
+  onKeyDown,
+}: {
+  option: { kind: FragmentKind; icon: typeof MessageSquare };
+  selected: boolean;
+  label: string;
+  buttonRef: (el: HTMLButtonElement | null) => void;
+  onSelect: () => void;
+  onKeyDown: (event: React.KeyboardEvent<HTMLButtonElement>) => void;
+}) {
+  const Icon = option.icon;
+  return (
+    <button
+      ref={buttonRef}
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      tabIndex={selected ? 0 : -1}
+      className="pill-radio"
+      onKeyDown={onKeyDown}
+      onClick={onSelect}
+    >
+      <Icon size={14} aria-hidden="true" />
+      <span>{label}</span>
+    </button>
+  );
+}
+
 export function FragmentToolbar({
   fragmentId,
   kind,
@@ -32,31 +67,42 @@ export function FragmentToolbar({
   onRemove,
 }: FragmentToolbarProps) {
   const copy = UI_COPY[language];
+  const radioRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   return (
     <div className="fragment-toolbar">
-      <div className="pill-group" role="radiogroup" aria-label={`${fragmentId} signal type`}>
-        {FRAGMENT_OPTIONS.map((opt) => {
-          const Icon = opt.icon;
-          const selected = kind === opt.kind;
-          return (
-            <button
-              key={opt.kind}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              className="pill-radio"
-              onClick={() => {
-                onChangeKind(opt.kind);
-              }}
-            >
-              <Icon size={14} aria-hidden="true" />
-              <span>{FRAGMENT_KIND_LABELS[language][opt.kind]}</span>
-            </button>
-          );
-        })}
+      <div
+        className="pill-group"
+        role="radiogroup"
+        aria-label={`${fragmentId} ${copy.signalTypeGroupLabel}`}
+      >
+        {FRAGMENT_OPTIONS.map((opt, idx) => (
+          <KindRadioOption
+            key={opt.kind}
+            option={opt}
+            selected={kind === opt.kind}
+            label={FRAGMENT_KIND_LABELS[language][opt.kind]}
+            buttonRef={(el) => {
+              radioRefs.current[opt.kind] = el;
+            }}
+            onSelect={() => {
+              onChangeKind(opt.kind);
+            }}
+            onKeyDown={(event) => {
+              handleRovingKeyDown({
+                event,
+                index: idx,
+                items: FRAGMENT_OPTIONS,
+                getKey: (item) => item.kind,
+                refs: radioRefs.current,
+                onSelect: (item) => {
+                  onChangeKind(item.kind);
+                },
+              });
+            }}
+          />
+        ))}
       </div>
-
       {canRemove && (
         <button
           type="button"
